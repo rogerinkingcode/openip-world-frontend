@@ -137,7 +137,9 @@ function recurso(
       erros: [
         {
           status: 400,
-          quando: "Parâmetro desconhecido, data fora do formato AAAA-MM-DD ou `limit` acima de 100.",
+          quando: `Parâmetro desconhecido, data fora do formato AAAA-MM-DD${
+            filtros.some((f) => f.nome === "tem_procurador") ? ", `tem_procurador` diferente de true/false" : ""
+          } ou \`limit\` acima de 100.`,
           corpo: `{
   "status": 400,
   "message": "Unknown parameter(s): nome. Accepted: ${filtros
@@ -311,6 +313,7 @@ const GRUPOS_INPI: GrupoEndpoints[] = [
           { nome: "titular", descricao: "Trecho do nome do titular.", exemplo: "COSMETICOS" },
           { nome: "procurador", descricao: "Trecho do nome do procurador (representante legal do titular).", exemplo: "PROPRIEDADE INTELECTUAL" },
           { nome: "procurador_documento", descricao: "CNPJ/CPF do procurador, com ou sem pontuação. Traz a carteira de marcas de um escritório.", exemplo: "17.210.627/0001-70" },
+          { nome: "tem_procurador", descricao: "true: só marcas com procurador (representante legal de algum titular); false: só marcas sem procurador, em que o titular atua sozinho. Aceita apenas true ou false.", exemplo: "false" },
           { nome: "deposito_de", descricao: "Data de depósito a partir de (AAAA-MM-DD).", exemplo: "2020-01-01" },
           { nome: "deposito_ate", descricao: "Data de depósito até (AAAA-MM-DD).", exemplo: "2026-12-31" },
         ],
@@ -383,6 +386,7 @@ results.forEach((marca) => console.log(marca.score, marca.nome));`,
         { nome: "ipc", descricao: "Símbolo da classificação IPC.", exemplo: "A61K" },
         { nome: "procurador", descricao: "Trecho do nome do procurador (em algum momento do pedido).", exemplo: "PROPRIEDADE INTELECTUAL" },
         { nome: "procurador_documento", descricao: "CNPJ do procurador, com ou sem pontuação. O INPI mascara o CPF de procurador pessoa física.", exemplo: "17.210.627/0001-70" },
+        { nome: "tem_procurador", descricao: "true: só pedidos que têm ou já tiveram procurador (o INPI guarda o histórico); false: só pedidos que nunca tiveram procurador. Aceita apenas true ou false.", exemplo: "false" },
         { nome: "deposito_de", descricao: "Data de depósito a partir de (AAAA-MM-DD).", exemplo: "2015-01-01" },
         { nome: "deposito_ate", descricao: "Data de depósito até (AAAA-MM-DD).", exemplo: "2026-12-31" },
       ],
@@ -407,6 +411,7 @@ results.forEach((marca) => console.log(marca.score, marca.nome));`,
         { nome: "autor", descricao: "Trecho do nome do autor.", exemplo: "MIRANDA" },
         { nome: "procurador", descricao: "Trecho do nome do procurador.", exemplo: "PROPRIEDADE INTELECTUAL" },
         { nome: "procurador_documento", descricao: "CNPJ do procurador, com ou sem pontuação.", exemplo: "17.210.627/0001-70" },
+        { nome: "tem_procurador", descricao: "true: só desenhos com procurador; false: só desenhos sem procurador. Aceita apenas true ou false.", exemplo: "true" },
         { nome: "deposito_de", descricao: "Data de depósito a partir de (AAAA-MM-DD).", exemplo: "2018-01-01" },
         { nome: "deposito_ate", descricao: "Data de depósito até (AAAA-MM-DD).", exemplo: "2026-12-31" },
       ],
