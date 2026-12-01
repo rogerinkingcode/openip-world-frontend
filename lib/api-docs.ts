@@ -293,6 +293,202 @@ return accessToken;
   ],
 };
 
+const ERRO_PATENTE_NAO_ENCONTRADA: Resposta = {
+  status: 404,
+  quando: "A patente não existe na base.",
+  corpo: `{
+  "status": 404,
+  "message": "No patent found with \\"102099999999\\"."
+}`,
+};
+
+const GRUPO_PATENTES_ARQUIVOS: GrupoEndpoints = {
+  id: "patentes-arquivos",
+  titulo: "PDFs das patentes",
+  descricao:
+    "Os PDFs que o INPI guarda de uma patente (pedido publicado, patente concedida, carta-patente, pareceres e demais peças do exame) e os dados lidos deles. A busca é feita sob demanda, uma patente por vez: primeiro o pedido (POST), depois a consulta (GET). Em todos, {patente} é o codigo_interno ou o numero_inpi.",
+  endpoints: [
+    {
+      id: "patentes-arquivos-pedido",
+      metodo: "POST",
+      caminho: "/api/patentes/{patente}/arquivos",
+      titulo: "Pedir os PDFs de uma patente",
+      descricao:
+        "Põe na fila a busca de todos os PDFs da patente no INPI e responde na hora; não precisa de corpo. O download leva alguns minutos: acompanhe pelo GET em `status_url`. Se os PDFs já foram buscados nos últimos 7 dias, responde 200 com eles, sem nova busca. Depois disso, um novo pedido verifica se o INPI publicou mais algum e baixa só os novos. Basta um token de leitura.",
+      sucesso: {
+        status: 202,
+        quando: "Pedido aceito, ou já em andamento. Com os PDFs já disponíveis, vem 200 e o mesmo corpo do GET.",
+        corpo: `{
+  "status": 202,
+  "message": "Request accepted",
+  "codigo_interno": "1382696",
+  "numero_inpi": "102016012496",
+  "status_url": "${BASE_URL}/api/patentes/1382696/arquivos"
+}`,
+      },
+      erros: [
+        ERRO_PATENTE_NAO_ENCONTRADA,
+        {
+          status: 409,
+          quando: "Mais de uma patente tem esse numero_inpi. Use o codigo_interno.",
+          corpo: `{
+  "status": 409,
+  "message": "More than one patent has numero_inpi \\"102016012496\\"; use the codigo_interno."
+}`,
+        },
+        {
+          status: 429,
+          quando: "O limite diário de patentes novas foi atingido. Vale para todos os clientes somados.",
+          corpo: `{
+  "status": 429,
+  "message": "Daily limit of new patents reached; try again tomorrow."
+}`,
+        },
+        {
+          status: 503,
+          quando: "A busca no INPI está suspensa ou indisponível. O que já foi baixado continua acessível pelo GET.",
+          corpo: `{
+  "status": 503,
+  "message": "File retrieval is temporarily suspended; try again later."
+}`,
+        },
+        ...ERROS_COMUNS,
+      ],
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/patentes/102016012496/arquivos", {
+  method: "POST",
+  headers: { Authorization: \`Bearer \${accessToken}\` },
+});
+
+const pedido = await resposta.json();
+// 200: já disponível. 202: consulte pedido.status_url de tempos em tempos.`,
+    },
+    {
+      id: "patentes-arquivos-consulta",
+      metodo: "GET",
+      caminho: "/api/patentes/{patente}/arquivos",
+      titulo: "Consultar os PDFs e os dados lidos",
+      descricao:
+        "A situação do pedido, os arquivos e os dados estruturados de cada um. `status`: pendente (na fila), baixando, concluido ou falhou. Os dados saem de uma leitura diária, feita depois que todos os PDFs foram baixados: até lá, `status_extracao` é pendente e `documentos` vem vazio. Depois, é ok, alerta (alguma conferência automática não fechou — não quer dizer que o dado esteja errado) ou conferido (revisado por uma pessoa), na patente e em cada documento. Os campos de `dados` mudam conforme o `tipo`: pedido_publicado, patente_concedida, carta_patente, despacho ou outro. Quem quer a íntegra usa os três primeiros, que trazem `reivindicacoes` e `relatorio_descritivo`.",
+      sucesso: {
+        status: 200,
+        quando: "A patente já teve os PDFs pedidos.",
+        corpo: `{
+  "codigo_interno": "1382696",
+  "numero_inpi": "102016012496",
+  "status": "concluido",
+  "status_extracao": "ok",
+  "solicitado_em": "2026-12-01T14:00:00.000Z",
+  "verificado_em": "2026-12-01T14:04:10.000Z",
+  "extraido_em": "2026-12-02T08:00:12.000Z",
+  "arquivos": [
+    {
+      "id": "e6de1f127961a2e571fb885b15fd3b9d9ea6af3f6ff703e364a3b1986f77bc6a",
+      "sequencia": 9,
+      "descricao": "Documento publicado - RPI 2916",
+      "origem": "publicado",
+      "numero_rpi": 2916,
+      "codigo_despacho": null,
+      "nome_arquivo": "102016012496-09-rpi2916-publicado.pdf",
+      "bytes": 955298,
+      "disponivel": true,
+      "download_url": "${BASE_URL}/api/patentes/1382696/arquivos/e6de1f12..."
+    },
+    ...
+  ],
+  "documentos": [
+    {
+      "arquivo_id": "e6de1f127961a2e571fb885b15fd3b9d9ea6af3f6ff703e364a3b1986f77bc6a",
+      "tipo": "patente_concedida",
+      "paginas": 42,
+      "status_extracao": "ok",
+      "extraido_por": "regras",
+      "alertas": [],
+      "conferido_em": null,
+      "dados": {
+        "numero": "BR 102016012496-4",
+        "kindcode": "B1",
+        "data_deposito": "2016-06-01",
+        "data_concessao": "2026-11-24",
+        "titulo": "ARRANJO DE ALIMENTAÇÃO DE ENVOLTÓRIO PARA UMA COLHEITADEIRA AGRÍCOLA",
+        "ipc": ["A01F 15/14"],
+        "titulares": ["DEERE & COMPANY"],
+        "inventores": ["SCOTT D. WEBER", "JEFFREY S. WIGDAHL", "JEFFREY R. FOX"],
+        "resumo": "...",
+        "reivindicacoes": [
+          { "numero": 1, "texto": "Arranjo de alimentação de envoltório para uma colheitadeira agrícola..." },
+          ...
+        ],
+        "relatorio_descritivo": "...",
+        ...
+      }
+    },
+    ...
+  ]
+}`,
+      },
+      erros: [
+        {
+          status: 404,
+          quando: "A patente não existe na base, ou os PDFs dela ainda não foram pedidos.",
+          corpo: `{
+  "status": 404,
+  "message": "The files of this patent have not been requested yet; use POST on this same address."
+}`,
+        },
+        ...ERROS_COMUNS,
+      ],
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/patentes/102016012496/arquivos", {
+  headers: { Authorization: \`Bearer \${accessToken}\` },
+});
+
+const { status, arquivos, documentos } = await resposta.json();
+
+// As reivindicações que valem são as da patente concedida; sem concessão, as do pedido.
+const integra =
+  documentos.find((d) => d.tipo === "patente_concedida") ??
+  documentos.find((d) => d.tipo === "pedido_publicado");`,
+    },
+    {
+      id: "patentes-arquivos-download",
+      metodo: "GET",
+      caminho: "/api/patentes/{patente}/arquivos/{arquivo_id}",
+      titulo: "Baixar um PDF",
+      descricao:
+        "É o `download_url` da consulta, que é permanente. Responde com um redirecionamento para um link temporário do armazenamento, válido por 5 minutos. Não guarde o link temporário; guarde o `download_url`.",
+      sucesso: {
+        status: 302,
+        quando: "Arquivo disponível. O cabeçalho `Location` traz o link temporário.",
+        corpo: `Location: https://...?X-Amz-Expires=300&...`,
+      },
+      erros: [
+        {
+          status: 404,
+          quando: "O arquivo não é dessa patente.",
+          corpo: `{
+  "status": 404,
+  "message": "File not found for this patent."
+}`,
+        },
+        {
+          status: 409,
+          quando: "O arquivo ainda não foi baixado do INPI.",
+          corpo: `{
+  "status": 409,
+  "message": "File is not in storage yet; try again later."
+}`,
+        },
+        ...ERROS_COMUNS,
+      ],
+      exemplo: `const resposta = await fetch(arquivo.download_url, {
+  headers: { Authorization: \`Bearer \${accessToken}\` },
+});
+
+// fetch segue o redirecionamento: aqui já é o PDF.
+const pdf = await resposta.arrayBuffer();`,
+    },
+  ],
+};
+
 const GRUPOS_INPI: GrupoEndpoints[] = [
   {
     id: "marcas",
@@ -395,6 +591,7 @@ results.forEach((marca) => console.log(marca.score, marca.nome));`,
       ["classificação IPC", "conteúdo (título e resumo)", "depositantes", "despachos", "inventores", "prioridades", "procuradores", "renumerações"],
     ),
   },
+  GRUPO_PATENTES_ARQUIVOS,
   {
     id: "desenhos-industriais",
     titulo: "Desenhos industriais",

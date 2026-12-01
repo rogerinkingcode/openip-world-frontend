@@ -208,3 +208,75 @@ export interface RpiRevisao {
   campos: RpiCampoRevisao[];
   itens: RpiItemRevisao[];
 }
+
+// PDFs das patentes (GET /patentes-arquivos).
+export type PatenteAba = "todas" | "alerta" | "conferidas" | "aguardando" | "falhas";
+
+export interface PatenteArquivo {
+  id: string;
+  // Posição na página da patente no INPI.
+  sequencia: number;
+  descricao: string;
+  // "publicado" = pedido ou patente na íntegra; "despacho" = peça do andamento.
+  origem: "publicado" | "despacho";
+  numero_rpi: number | null;
+  codigo_despacho: string | null;
+  nome_arquivo: string;
+  bytes: number | null;
+  in_bucket: boolean;
+}
+
+export interface PatenteArquivos {
+  id: string;
+  codigo_interno: string | null;
+  numero_inpi: string;
+  titulo: string | null;
+  status_download: "pendente" | "baixando" | "concluido" | "falhou";
+  // Motivo da falha ou da nova tentativa.
+  status_detail: string | null;
+  status_extracao: "pendente" | "ok" | "alerta" | "conferido";
+  extracao_detalhe: string | null;
+  alertas_pendentes: number;
+  solicitado_em: string;
+  verificado_em: string | null;
+  extraido_em: string | null;
+  arquivos: PatenteArquivo[];
+}
+
+export interface PatentesPagina {
+  total: number;
+  page: number;
+  pageSize: number;
+  contagens: Record<PatenteAba, number>;
+  itens: PatenteArquivos[];
+}
+
+// Revisão de uma patente (GET /patentes-arquivos/:id/revisao). Cada documento
+// traz os próprios campos: uma carta-patente não tem os de um parecer.
+export interface PatenteCampoRevisao {
+  chave: string;
+  rotulo: string;
+  tipo: "texto" | "textoLongo" | "data" | "lista" | "json";
+}
+
+export interface PatenteItemRevisao {
+  id: string;
+  sequencia: number;
+  resumo: string;
+  // Página do PDF a abrir.
+  pagina: number;
+  status_extracao: "alerta" | "conferido" | "ok";
+  extraido_por: string;
+  alertas: string[];
+  conferido_por: string | null;
+  conferido_em: string | null;
+  correcoes: Record<string, { antes: string; depois: string }> | null;
+  campos: PatenteCampoRevisao[];
+  valores: Record<string, unknown>;
+}
+
+export interface PatenteRevisao {
+  id: string;
+  numero_inpi: string;
+  itens: PatenteItemRevisao[];
+}
