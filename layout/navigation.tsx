@@ -46,6 +46,11 @@ export const adminItems: NavItem[] = [
     path: "/rpi",
   },
   {
+    icon: <DocsIcon />,
+    name: "PDFs das patentes",
+    path: "/patentes",
+  },
+  {
     icon: <PlugInIcon />,
     name: "Endpoints da API",
     path: "/api-docs",
@@ -98,6 +103,13 @@ export const searchItems: SearchItem[] = [
     name: "RPI",
     description: "Revista da Propriedade Industrial: arquivos por seção",
     path: "/rpi",
+    icon: <DocsIcon />,
+    adminOnly: true,
+  },
+  {
+    name: "PDFs das patentes",
+    description: "PDFs do INPI e revisão dos dados lidos deles",
+    path: "/patentes",
     icon: <DocsIcon />,
     adminOnly: true,
   },
