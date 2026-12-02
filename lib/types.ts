@@ -231,7 +231,8 @@ export interface PatenteArquivos {
   codigo_interno: string | null;
   numero_inpi: string;
   titulo: string | null;
-  status_download: "pendente" | "baixando" | "concluido" | "falhou";
+  // "agendado" = chegou com o teto do dia atingido; entra na fila às 0h05.
+  status_download: "agendado" | "pendente" | "baixando" | "concluido" | "falhou";
   // Motivo da falha ou da nova tentativa.
   status_detail: string | null;
   status_extracao: "pendente" | "ok" | "alerta" | "conferido";
@@ -279,4 +280,80 @@ export interface PatenteRevisao {
   id: string;
   numero_inpi: string;
   itens: PatenteItemRevisao[];
+}
+
+// PDFs das marcas (GET /marcas-arquivos).
+export type MarcaAba = "todas" | "alerta" | "conferidas" | "aguardando" | "falhas";
+
+export interface MarcaArquivo {
+  id: string;
+  // Posição na página da marca no INPI.
+  sequencia: number;
+  descricao: string;
+  // "certificado" = certificado de registro; "despacho" = inteiro teor de um despacho.
+  origem: "certificado" | "despacho";
+  numero_rpi: number | null;
+  codigo_despacho: string | null;
+  // Despacho como o INPI escreve ("Deferimento do pedido").
+  despacho: string | null;
+  nome_arquivo: string;
+  bytes: number | null;
+  in_bucket: boolean;
+}
+
+export interface MarcaArquivos {
+  id: string;
+  codigo_interno: string | null;
+  numero_inpi: string;
+  // Elemento nominativo da marca (nulo nas figurativas).
+  titulo: string | null;
+  // "agendado" = chegou com o teto do dia atingido; entra na fila às 0h05.
+  status_download: "agendado" | "pendente" | "baixando" | "concluido" | "falhou";
+  // Motivo da falha ou da nova tentativa.
+  status_detail: string | null;
+  status_extracao: "pendente" | "ok" | "alerta" | "conferido";
+  extracao_detalhe: string | null;
+  alertas_pendentes: number;
+  solicitado_em: string;
+  verificado_em: string | null;
+  extraido_em: string | null;
+  arquivos: MarcaArquivo[];
+}
+
+export interface MarcasPagina {
+  total: number;
+  page: number;
+  pageSize: number;
+  contagens: Record<MarcaAba, number>;
+  itens: MarcaArquivos[];
+}
+
+// Revisão de uma marca (GET /marcas-arquivos/:id/revisao). Cada documento
+// traz os próprios campos: um certificado não tem os de um parecer.
+export interface MarcaCampoRevisao {
+  chave: string;
+  rotulo: string;
+  tipo: "texto" | "textoLongo" | "data" | "lista" | "json";
+}
+
+export interface MarcaItemRevisao {
+  id: string;
+  sequencia: number;
+  resumo: string;
+  // Página do PDF a abrir.
+  pagina: number;
+  status_extracao: "alerta" | "conferido" | "ok";
+  extraido_por: string;
+  alertas: string[];
+  conferido_por: string | null;
+  conferido_em: string | null;
+  correcoes: Record<string, { antes: string; depois: string }> | null;
+  campos: MarcaCampoRevisao[];
+  valores: Record<string, unknown>;
+}
+
+export interface MarcaRevisao {
+  id: string;
+  numero_inpi: string;
+  itens: MarcaItemRevisao[];
 }

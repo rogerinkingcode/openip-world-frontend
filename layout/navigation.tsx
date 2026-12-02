@@ -51,6 +51,11 @@ export const adminItems: NavItem[] = [
     path: "/patentes",
   },
   {
+    icon: <DocsIcon />,
+    name: "PDFs das marcas",
+    path: "/marcas",
+  },
+  {
     icon: <PlugInIcon />,
     name: "Endpoints da API",
     path: "/api-docs",
@@ -110,6 +115,13 @@ export const searchItems: SearchItem[] = [
     name: "PDFs das patentes",
     description: "PDFs do INPI e revisão dos dados lidos deles",
     path: "/patentes",
+    icon: <DocsIcon />,
+    adminOnly: true,
+  },
+  {
+    name: "PDFs das marcas",
+    description: "Certificados e inteiro teor do INPI, e revisão dos dados lidos deles",
+    path: "/marcas",
     icon: <DocsIcon />,
     adminOnly: true,
   },
