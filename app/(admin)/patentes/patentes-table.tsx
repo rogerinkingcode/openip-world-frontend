@@ -286,6 +286,19 @@ function DownloadBadge({ row }: { row: PatenteArquivos }) {
     );
   }
 
+  if (row.status_download === "agendado") {
+    return (
+      <div className="flex items-center gap-1.5">
+        <Badge size="sm" color="light">
+          Agendado
+        </Badge>
+        <AvisoIcone rotulo="Por que está agendado">
+          O limite diário de patentes foi atingido. O pedido entra na fila amanhã, às 0h05.
+        </AvisoIcone>
+      </div>
+    );
+  }
+
   const falhou = row.status_download === "falhou";
   const baixados = row.arquivos.filter((arquivo) => arquivo.in_bucket).length;
 

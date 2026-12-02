@@ -138,7 +138,7 @@ function recurso(
         {
           status: 400,
           quando: `Parâmetro desconhecido, data fora do formato AAAA-MM-DD${
-            filtros.some((f) => f.nome === "tem_procurador") ? ", `tem_procurador` diferente de true/false" : ""
+            filtros.some((f) => f.nome === "tem_procurador") ? ", `tem_procurador`" + (filtros.some((f) => f.nome === "tem_imagem") ? ", `tem_imagem` ou `imagem_buscada`" : "") + " diferente de true/false" : ""
           } ou \`limit\` acima de 100.`,
           corpo: `{
   "status": 400,
@@ -317,7 +317,7 @@ const GRUPO_PATENTES_ARQUIVOS: GrupoEndpoints = {
         "Põe na fila a busca de todos os PDFs da patente no INPI e responde na hora; não precisa de corpo. O download leva alguns minutos: acompanhe pelo GET em `status_url`. Se os PDFs já foram buscados nos últimos 7 dias, responde 200 com eles, sem nova busca. Depois disso, um novo pedido verifica se o INPI publicou mais algum e baixa só os novos. Basta um token de leitura.",
       sucesso: {
         status: 202,
-        quando: "Pedido aceito, ou já em andamento. Com os PDFs já disponíveis, vem 200 e o mesmo corpo do GET.",
+        quando: "Pedido aceito, já em andamento, ou agendado. Acima do limite diário, o pedido fica agendado para o dia seguinte: `message` diz a data e `agendado_para` a traz em AAAA-MM-DD. Pedir de novo enquanto está agendado não ocupa outra vaga. Com os PDFs já disponíveis, vem 200 e o mesmo corpo do GET.",
         corpo: `{
   "status": 202,
   "message": "Request accepted",
@@ -338,10 +338,10 @@ const GRUPO_PATENTES_ARQUIVOS: GrupoEndpoints = {
         },
         {
           status: 429,
-          quando: "O limite diário de patentes novas foi atingido. Vale para todos os clientes somados.",
+          quando: "O limite diário de patentes novas foi atingido e a espera para o dia seguinte também está cheia. Vale para todos os clientes somados.",
           corpo: `{
   "status": 429,
-  "message": "Daily limit of new patents reached; try again tomorrow."
+  "message": "Daily limit of new patents reached and the waiting list for tomorrow is full; try again tomorrow."
 }`,
         },
         {
@@ -368,7 +368,7 @@ const pedido = await resposta.json();
       caminho: "/api/patentes/{patente}/arquivos",
       titulo: "Consultar os PDFs e os dados lidos",
       descricao:
-        "A situação do pedido, os arquivos e os dados estruturados de cada um. `status`: pendente (na fila), baixando, concluido ou falhou. Os dados saem de uma leitura diária, feita depois que todos os PDFs foram baixados: até lá, `status_extracao` é pendente e `documentos` vem vazio. Depois, é ok, alerta (alguma conferência automática não fechou — não quer dizer que o dado esteja errado) ou conferido (revisado por uma pessoa), na patente e em cada documento. Os campos de `dados` mudam conforme o `tipo`: pedido_publicado, patente_concedida, carta_patente, despacho ou outro. Quem quer a íntegra usa os três primeiros, que trazem `reivindicacoes` e `relatorio_descritivo`.",
+        "A situação do pedido, os arquivos e os dados estruturados de cada um. `status`: agendado (acima do limite do dia; entra na fila no dia seguinte), pendente (na fila), baixando, concluido ou falhou. Os dados saem de uma leitura diária, feita depois que todos os PDFs foram baixados: até lá, `status_extracao` é pendente e `documentos` vem vazio. Depois, é ok, alerta (alguma conferência automática não fechou — não quer dizer que o dado esteja errado) ou conferido (revisado por uma pessoa), na patente e em cada documento. Os campos de `dados` mudam conforme o `tipo`: pedido_publicado, patente_concedida, carta_patente, despacho ou outro. Quem quer a íntegra usa os três primeiros, que trazem `reivindicacoes` e `relatorio_descritivo`.",
       sucesso: {
         status: 200,
         quando: "A patente já teve os PDFs pedidos.",
@@ -489,6 +489,208 @@ const pdf = await resposta.arrayBuffer();`,
   ],
 };
 
+const ERRO_MARCA_NAO_ENCONTRADA: Resposta = {
+  status: 404,
+  quando: "A marca não existe na base.",
+  corpo: `{
+  "status": 404,
+  "message": "No trademark found with \\"999999999\\"."
+}`,
+};
+
+const GRUPO_MARCAS_ARQUIVOS: GrupoEndpoints = {
+  id: "marcas-arquivos",
+  titulo: "PDFs das marcas",
+  descricao:
+    "Os PDFs que o INPI guarda de uma marca (certificado de registro e inteiro teor de despachos, como pareceres e decisões) e os dados lidos deles. A busca é feita sob demanda, uma marca por vez: primeiro o pedido (POST), depois a consulta (GET). Em todos, {marca} é o codigo_interno ou o numero_inpi (9 dígitos).",
+  endpoints: [
+    {
+      id: "marcas-arquivos-pedido",
+      metodo: "POST",
+      caminho: "/api/marcas/{marca}/arquivos",
+      titulo: "Pedir os PDFs de uma marca",
+      descricao:
+        "Põe na fila a busca de todos os PDFs da marca no INPI e responde na hora; não precisa de corpo. O download leva alguns minutos: acompanhe pelo GET em `status_url`. Se os PDFs já foram buscados nos últimos 7 dias, responde 200 com eles, sem nova busca. Depois disso, um novo pedido verifica se o INPI publicou mais algum e baixa só os novos. Basta um token de leitura.",
+      sucesso: {
+        status: 202,
+        quando: "Pedido aceito, já em andamento, ou agendado. Acima do limite diário, o pedido fica agendado para o dia seguinte: `message` diz a data e `agendado_para` a traz em AAAA-MM-DD. Pedir de novo enquanto está agendado não ocupa outra vaga. Com os PDFs já disponíveis, vem 200 e o mesmo corpo do GET.",
+        corpo: `{
+  "status": 202,
+  "message": "Request accepted",
+  "codigo_interno": "6213981",
+  "numero_inpi": "939065509",
+  "status_url": "${BASE_URL}/api/marcas/6213981/arquivos"
+}`,
+      },
+      erros: [
+        ERRO_MARCA_NAO_ENCONTRADA,
+        {
+          status: 409,
+          quando: "Mais de uma marca tem esse numero_inpi. Use o codigo_interno.",
+          corpo: `{
+  "status": 409,
+  "message": "More than one trademark has numero_inpi \\"939065509\\"; use the codigo_interno."
+}`,
+        },
+        {
+          status: 429,
+          quando: "O limite diário de marcas novas foi atingido e a espera para o dia seguinte também está cheia. Vale para todos os clientes somados.",
+          corpo: `{
+  "status": 429,
+  "message": "Daily limit of new trademarks reached and the waiting list for tomorrow is full; try again tomorrow."
+}`,
+        },
+        {
+          status: 503,
+          quando: "A busca no INPI está suspensa ou indisponível. O que já foi baixado continua acessível pelo GET.",
+          corpo: `{
+  "status": 503,
+  "message": "File retrieval is temporarily suspended; try again later."
+}`,
+        },
+        ...ERROS_COMUNS,
+      ],
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/marcas/939065509/arquivos", {
+  method: "POST",
+  headers: { Authorization: \`Bearer \${accessToken}\` },
+});
+
+const pedido = await resposta.json();
+// 200: já disponível. 202: consulte pedido.status_url de tempos em tempos.`,
+    },
+    {
+      id: "marcas-arquivos-consulta",
+      metodo: "GET",
+      caminho: "/api/marcas/{marca}/arquivos",
+      titulo: "Consultar os PDFs e os dados lidos",
+      descricao:
+        "A situação do pedido, os arquivos e os dados estruturados de cada um. `status`: agendado (acima do limite do dia; entra na fila no dia seguinte), pendente (na fila), baixando, concluido ou falhou. Os dados saem de uma leitura diária, feita depois que todos os PDFs foram baixados: até lá, `status_extracao` é pendente e `documentos` vem vazio. Depois, é ok, alerta (alguma conferência automática não fechou — não quer dizer que o dado esteja errado) ou conferido (revisado por uma pessoa), na marca e em cada documento. Os campos de `dados` mudam conforme o `tipo`: certificado_registro, despacho (inteiro teor) ou outro.",
+      sucesso: {
+        status: 200,
+        quando: "A marca já teve os PDFs pedidos.",
+        corpo: `{
+  "codigo_interno": "6213981",
+  "numero_inpi": "939065509",
+  "status": "concluido",
+  "status_extracao": "ok",
+  "solicitado_em": "2026-12-02T14:00:00.000Z",
+  "verificado_em": "2026-12-02T14:01:30.000Z",
+  "extraido_em": "2026-12-03T08:30:05.000Z",
+  "arquivos": [
+    {
+      "id": "659baaf8a36fde623115e233d138265f68d5d93949a557e8d5e08070924255b4",
+      "sequencia": 1,
+      "descricao": "Certificado de registro - RPI 2912",
+      "origem": "certificado",
+      "numero_rpi": 2912,
+      "codigo_despacho": null,
+      "despacho": "Concessão de registro",
+      "nome_arquivo": "939065509-01-rpi2912-certificado.pdf",
+      "bytes": 120345,
+      "disponivel": true,
+      "download_url": "${BASE_URL}/api/marcas/6213981/arquivos/659baaf8..."
+    },
+    {
+      "id": "939065509_2909_029",
+      "sequencia": 2,
+      "descricao": "RPI 2909 - Deferimento do pedido",
+      "origem": "despacho",
+      "numero_rpi": 2909,
+      "codigo_despacho": "IPAS029",
+      "despacho": "Deferimento do pedido",
+      "nome_arquivo": "939065509-02-rpi2909-despachoIPAS029.pdf",
+      "bytes": 85210,
+      "disponivel": true,
+      "download_url": "${BASE_URL}/api/marcas/6213981/arquivos/939065509_2909_029"
+    }
+  ],
+  "documentos": [
+    {
+      "arquivo_id": "659baaf8a36fde623115e233d138265f68d5d93949a557e8d5e08070924255b4",
+      "tipo": "certificado_registro",
+      "paginas": 1,
+      "status_extracao": "ok",
+      "extraido_por": "regras",
+      "alertas": [],
+      "conferido_em": null,
+      "dados": {
+        "numero": "939065509",
+        "marca": "MARKAFLOW",
+        "apresentacao": "Nominativa",
+        "natureza": "Produtos e/ou Serviço",
+        "titulares": ["APEX INTELLECTUAL PROPERTY SERVIÇOS ADMINISTRATIVOS LTDA"],
+        "classe": "42",
+        "especificacao": "Programação de computador [informática] de contratos inteligentes...",
+        "data_deposito": "2025-05-08",
+        "data_concessao": "2026-10-27",
+        "vigencia": "...",
+        ...
+      }
+    },
+    ...
+  ]
+}`,
+      },
+      erros: [
+        {
+          status: 404,
+          quando: "A marca não existe na base, ou os PDFs dela ainda não foram pedidos.",
+          corpo: `{
+  "status": 404,
+  "message": "The files of this trademark have not been requested yet; use POST on this same address."
+}`,
+        },
+        ...ERROS_COMUNS,
+      ],
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/marcas/939065509/arquivos", {
+  headers: { Authorization: \`Bearer \${accessToken}\` },
+});
+
+const { status, arquivos, documentos } = await resposta.json();
+
+const certificado = documentos.find((d) => d.tipo === "certificado_registro");`,
+    },
+    {
+      id: "marcas-arquivos-download",
+      metodo: "GET",
+      caminho: "/api/marcas/{marca}/arquivos/{arquivo_id}",
+      titulo: "Baixar um PDF",
+      descricao:
+        "É o `download_url` da consulta, que é permanente. Responde com um redirecionamento para um link temporário do armazenamento, válido por 5 minutos. Não guarde o link temporário; guarde o `download_url`.",
+      sucesso: {
+        status: 302,
+        quando: "Arquivo disponível. O cabeçalho `Location` traz o link temporário.",
+        corpo: `Location: https://...?X-Amz-Expires=300&...`,
+      },
+      erros: [
+        {
+          status: 404,
+          quando: "O arquivo não é dessa marca.",
+          corpo: `{
+  "status": 404,
+  "message": "File not found for this trademark."
+}`,
+        },
+        {
+          status: 409,
+          quando: "O arquivo ainda não foi baixado do INPI.",
+          corpo: `{
+  "status": 409,
+  "message": "File is not in storage yet; try again later."
+}`,
+        },
+        ...ERROS_COMUNS,
+      ],
+      exemplo: `const resposta = await fetch(arquivo.download_url, {
+  headers: { Authorization: \`Bearer \${accessToken}\` },
+});
+
+// fetch segue o redirecionamento: aqui já é o PDF.
+const pdf = await resposta.arrayBuffer();`,
+    },
+  ],
+};
+
 const GRUPOS_INPI: GrupoEndpoints[] = [
   {
     id: "marcas",
@@ -512,6 +714,11 @@ const GRUPOS_INPI: GrupoEndpoints[] = [
           { nome: "tem_procurador", descricao: "true: só marcas com procurador (representante legal de algum titular); false: só marcas sem procurador, em que o titular atua sozinho. Aceita apenas true ou false.", exemplo: "false" },
           { nome: "deposito_de", descricao: "Data de depósito a partir de (AAAA-MM-DD).", exemplo: "2020-01-01" },
           { nome: "deposito_ate", descricao: "Data de depósito até (AAAA-MM-DD).", exemplo: "2026-12-31" },
+          { nome: "apresentacao", descricao: "Apresentação da marca: Nominativa, Mista, Figurativa ou Tridimensional.", exemplo: "Mista" },
+          { nome: "tem_imagem", descricao: "true: só marcas com imagem; false: só marcas sem imagem. Aceita apenas true ou false.", exemplo: "true" },
+          { nome: "imagem_buscada", descricao: "true: só marcas cuja imagem já foi buscada no INPI (com ou sem sucesso); false: só as nunca buscadas. Aceita apenas true ou false.", exemplo: "false" },
+          { nome: "imagem_buscada_de", descricao: "Imagem buscada a partir de (AAAA-MM-DD, UTC).", exemplo: "2026-11-01" },
+          { nome: "imagem_buscada_ate", descricao: "Imagem buscada até (AAAA-MM-DD, UTC, dia inteiro).", exemplo: "2026-11-30" },
         ],
         "?elemento=NATURA&classe=35&limit=20",
         "1000371",
@@ -592,6 +799,7 @@ results.forEach((marca) => console.log(marca.score, marca.nome));`,
     ),
   },
   GRUPO_PATENTES_ARQUIVOS,
+  GRUPO_MARCAS_ARQUIVOS,
   {
     id: "desenhos-industriais",
     titulo: "Desenhos industriais",
