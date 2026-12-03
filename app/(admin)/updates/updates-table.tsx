@@ -26,21 +26,25 @@ const COLUMNS = [
   "Arquivo",
 ];
 
-const HEAD_CELL =
+// Exportados para a tabela de pendências da carga (updates-pendencias.tsx), que
+// fica logo abaixo desta e precisa ter a mesma cara.
+export const HEAD_CELL =
   "px-5 py-3 font-medium text-gray-500 text-start text-theme-xs whitespace-nowrap dark:text-gray-400";
-const CELL = "px-5 py-4 text-start whitespace-nowrap";
-const MUTED_CELL = `${CELL} text-theme-sm text-gray-500 dark:text-gray-400`;
+export const CELL = "px-5 py-4 text-start whitespace-nowrap";
+export const MUTED_CELL = `${CELL} text-theme-sm text-gray-500 dark:text-gray-400`;
 // Botão de ação das colunas Origem e Arquivo.
 const LINK_BUTTON =
   "inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-theme-xs font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200";
 
-function TableCard({
+export function TableCard({
+  title = "Arquivos do INPI",
   description,
   aside,
   children,
 }: {
+  title?: string;
   description: ReactNode;
-  aside: ReactNode;
+  aside?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -48,7 +52,7 @@ function TableCard({
       <div className="flex flex-col gap-3 px-5 py-4 sm:px-6 sm:py-5 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Arquivos do INPI
+            {title}
           </h3>
           {description}
         </div>
@@ -59,13 +63,21 @@ function TableCard({
   );
 }
 
-function TableFrame({ children }: { children: ReactNode }) {
+export function TableFrame({
+  columns = COLUMNS,
+  minWidthClass = "min-w-[1100px]",
+  children,
+}: {
+  columns?: string[];
+  minWidthClass?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="max-w-full overflow-x-auto custom-scrollbar">
-      <Table className="min-w-[1100px]">
+      <Table className={minWidthClass}>
         <TableHeader className="border-y border-gray-100 dark:border-gray-800">
           <TableRow>
-            {COLUMNS.map((column) => (
+            {columns.map((column) => (
               <TableCell key={column} isHeader className={HEAD_CELL}>
                 {column}
               </TableCell>

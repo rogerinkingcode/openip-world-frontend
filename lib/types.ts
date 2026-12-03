@@ -103,6 +103,31 @@ export interface UpdatesOverview {
   desenhos_industriais_atualizacoes: UpdateRecord[];
 }
 
+// Uma linha que a carga deixou de fora (quarentena) por não conseguir ligá-la
+// a um processo com certeza. O banco segue com a versão anterior do processo.
+export interface CargaPendencia {
+  // BigInt no banco; chega como texto.
+  id: string;
+  source: string;
+  table: string;
+  // Publicação do INPI de onde a linha veio (DATE puro, como em UpdateRecord).
+  date_update: string | null;
+  carga_id: string;
+  motivo: string;
+  numero_inpi: string | null;
+  codigo: string | null;
+  // A linha como veio do CSV. A tela não exibe; fica para a investigação.
+  linha: Record<string, unknown>;
+  created_at: string;
+}
+
+// Resposta de GET /list-pendencias. A lista tem teto (as mais recentes); o
+// total conta todas.
+export interface CargaPendencias {
+  total: number;
+  pendencias: CargaPendencia[];
+}
+
 // Um arquivo de uma seção da RPI (o PDF, o ZIP com XML/TXT).
 export interface RpiArquivo {
   id: string;
