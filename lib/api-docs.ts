@@ -98,6 +98,9 @@ if (!resposta.ok) {
 const { total, page, pages, results } = await resposta.json();`;
 }
 
+/** O `id` usado nos exemplos de lista e de detalhe, para um apontar para o outro. */
+const EXEMPLO_ID = "id_62024";
+
 function recurso(
   slug: string,
   nome: string,
@@ -114,7 +117,7 @@ function recurso(
       metodo: "GET",
       caminho: `/api/${slug}`,
       titulo: `Listar ${nome.toLowerCase()}`,
-      descricao: `Lista paginada com filtros. Sem filtro nenhum, devolve o catálogo inteiro de ${nome.toLowerCase()} em páginas.`,
+      descricao: `Lista paginada com filtros. Sem filtro nenhum, devolve o catálogo inteiro de ${nome.toLowerCase()} em páginas. Cada registro traz o campo id (formato id_<número>): é o identificador estável do processo e o que se deve guardar para consultar o detalhe.`,
       parametros: [...filtros, ...PAGINACAO],
       sucesso: {
         status: 200,
@@ -126,6 +129,7 @@ function recurso(
   "pages": 982,
   "results": [
     {
+      "id": "${EXEMPLO_ID}",
       "${chave}": "1000371",
       "numero_inpi": "820095370",
       "data_deposito": "1997-06-19",
@@ -154,13 +158,14 @@ function recurso(
     {
       id: `detalhe-${slug}`,
       metodo: "GET",
-      caminho: `/api/${slug}/{${chave}}`,
+      caminho: `/api/${slug}/{id}`,
       titulo: `Detalhar ${nome.toLowerCase().replace(/s$/, "")}`,
-      descricao: `Todos os dados de um registro, incluindo as tabelas relacionadas: ${relacoes.join(", ")}.`,
+      descricao: `Todos os dados de um registro, incluindo as tabelas relacionadas: ${relacoes.join(", ")}. Na URL vai o id devolvido pela lista, com o prefixo (ex.: ${EXEMPLO_ID}). O ${chave} (ex.: ${exemploChave}) continua aceito no lugar do id por enquanto, mas será desativado: o INPI muda esse código entre publicações, e o mesmo código pode passar a apontar para outro processo. Se mais de um registro tiver o mesmo ${chave}, vem o mais recente.`,
       sucesso: {
         status: 200,
         quando: "Registro encontrado.",
         corpo: `{
+  "id": "${EXEMPLO_ID}",
   "${chave}": "${exemploChave}",
   "numero_inpi": "820095370",
   ...
@@ -169,17 +174,34 @@ ${relacoes.map((r) => `  "${r}": [ ... ]`).join(",\n")}
       },
       erros: [
         {
+          status: 400,
+          quando: "O id não está no formato id_<número>.",
+          corpo: `{
+  "status": 400,
+  "message": "Invalid id \\"id_abc\\". The id must use the format id_<number>, as returned in the \\"id\\" field (e.g. id_62024)."
+}`,
+        },
+        {
+          status: 400,
+          quando: `Consulta pelo ${chave} depois de desativada: só o id é aceito.`,
+          corpo: `{
+  "status": 400,
+  "message": "Lookup by ${chave} has been disabled. Use the \\"id\\" field returned by the list endpoint (format id_<number>, e.g. id_62024)."
+}`,
+        },
+        {
           status: 404,
-          quando: "Não existe registro com essa chave.",
+          quando: `Não existe registro com esse id (ou com esse ${chave}).`,
           corpo: `{
   "status": 404,
-  "message": "No ${nomeIngles} found with ${chave} \\"000000000\\"."
+  "message": "No ${nomeIngles} found with id \\"id_999999999\\"."
 }`,
         },
         ...ERROS_COMUNS,
       ],
-      exemplo: `const resposta = await fetch(
-  "${BASE_URL}/api/${slug}/${exemploChave}",
+      exemplo: `// O id vem no campo "id" de cada registro da lista, já com o prefixo.
+const resposta = await fetch(
+  "${BASE_URL}/api/${slug}/${EXEMPLO_ID}",
   { headers: { Authorization: \`Bearer \${accessToken}\` } }
 );
 
@@ -2366,6 +2388,10 @@ export const SECOES: SecaoDocs[] = [
     titulo: "INPI — Brasil",
     descricao:
       "Dados das bases públicas do Instituto Nacional da Propriedade Industrial: marcas, patentes, desenhos industriais, programas de computador e contratos de transferência de tecnologia.",
+    notas: [
+      "Todo registro traz o campo `id`, no formato id_<número> (ex.: id_62024). Ele é o identificador recomendado do processo: é estável, não muda quando o INPI republica os dados, e é o que vai na URL do detalhe. Guarde-o com o prefixo, do jeito que vem.",
+      "O `codigo_interno` (`codigo_processo` nos contratos) continua na resposta e ainda é aceito na URL do detalhe, mas não serve mais de identificador: o INPI muda esses códigos entre publicações. A consulta por ele será desativada — quando isso acontecer, responderá 400 com a orientação de usar o `id`. Migre para o `id` desde já.",
+    ],
     grupos: GRUPOS_INPI,
   },
   {

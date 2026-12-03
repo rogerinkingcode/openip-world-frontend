@@ -7,13 +7,14 @@ import Skeleton from "@/components/ui/skeleton/Skeleton";
 import { useUser } from "@/context/UserContext";
 import { backendFetch } from "@/lib/api";
 import { dragToScroll } from "@/lib/dragToScroll";
-import type { UpdatesOverview } from "@/lib/types";
+import type { CargaPendencias, UpdatesOverview } from "@/lib/types";
 import {
   UPDATE_GROUPS,
   formatSourceLabel,
   summarizeUpdates,
 } from "@/lib/updates";
 import UpdatesMetrics, { UpdatesMetricsSkeleton } from "./updates-metrics";
+import UpdatesPendencias from "./updates-pendencias";
 import UpdatesTable, { UpdatesTableSkeleton } from "./updates-table";
 
 // A moldura fica parada e só as abas deslizam dentro dela. Elas ocupam a largura
@@ -49,6 +50,8 @@ export default function UpdatesView() {
 function UpdatesDashboard() {
   const [data, setData] = useState<UpdatesOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendencias, setPendencias] = useState<CargaPendencias | null>(null);
+  const [pendenciasError, setPendenciasError] = useState(false);
   const [activeKey, setActiveKey] = useState<keyof UpdatesOverview>(
     UPDATE_GROUPS[0].key,
   );
@@ -70,6 +73,34 @@ function UpdatesDashboard() {
         setData(body as UpdatesOverview);
       } catch {
         if (active) setError("Erro de conexão com o servidor.");
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Em chamada separada da de cima: se as pendências falharem, a tela de
+  // arquivos continua funcionando. Mas a falha é avisada, e não engolida — sem o
+  // aviso, "não carregou" e "não há pendência" ficariam iguais na tela.
+  useEffect(() => {
+    let active = true;
+
+    (async () => {
+      try {
+        const res = await backendFetch("/list-pendencias");
+        const body = await res.json();
+        if (!active) return;
+
+        // Mesmo formato de erro do /list-all-updates: HTTP 200 com "status".
+        if (!res.ok || (body?.status && body.status !== 200)) {
+          setPendenciasError(true);
+          return;
+        }
+        setPendencias(body as CargaPendencias);
+      } catch {
+        if (active) setPendenciasError(true);
       }
     })();
 
@@ -153,6 +184,19 @@ function UpdatesDashboard() {
 
       <UpdatesMetrics summary={summary} />
       <UpdatesTable rows={rows} summary={summary} />
+
+      {/* Não segue a aba ativa: a pendência é da carga inteira, e escondê-la
+          atrás de uma aba faria o admin não ver que ela existe. */}
+      {pendenciasError && (
+        <Alert
+          variant="warning"
+          title="Não foi possível carregar as pendências da carga"
+          message="A lista de arquivos acima não é afetada. Recarregue a página para tentar de novo."
+        />
+      )}
+      {pendencias && pendencias.pendencias.length > 0 && (
+        <UpdatesPendencias data={pendencias} />
+      )}
     </div>
   );
 }
