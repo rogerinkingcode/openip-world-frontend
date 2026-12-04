@@ -315,6 +315,27 @@ return accessToken;
   ],
 };
 
+// O {patente} segue a regra do detalhe: id_ malformado e código desativado
+// respondem 400 com as mesmas mensagens.
+const ERROS_CHAVE_PATENTE: Resposta[] = [
+  {
+    status: 400,
+    quando: "O id não está no formato id_<número>.",
+    corpo: `{
+  "status": 400,
+  "message": "Invalid id \\"id_abc\\". The id must use the format id_<number>, as returned in the \\"id\\" field (e.g. id_62024)."
+}`,
+  },
+  {
+    status: 400,
+    quando: "Consulta pelo codigo_interno depois de desativada. O id e o numero_inpi continuam aceitos.",
+    corpo: `{
+  "status": 400,
+  "message": "Lookup by codigo_interno has been disabled. Use the \\"id\\" field returned by the list endpoint (format id_<number>, e.g. id_62024)."
+}`,
+  },
+];
+
 const ERRO_PATENTE_NAO_ENCONTRADA: Resposta = {
   status: 404,
   quando: "A patente não existe na base.",
@@ -328,7 +349,7 @@ const GRUPO_PATENTES_ARQUIVOS: GrupoEndpoints = {
   id: "patentes-arquivos",
   titulo: "PDFs das patentes",
   descricao:
-    "Os PDFs que o INPI guarda de uma patente (pedido publicado, patente concedida, carta-patente, pareceres e demais peças do exame) e os dados lidos deles. A busca é feita sob demanda, uma patente por vez: primeiro o pedido (POST), depois a consulta (GET). Em todos, {patente} é o codigo_interno ou o numero_inpi.",
+    "Os PDFs que o INPI guarda de uma patente (pedido publicado, patente concedida, carta-patente, pareceres e demais peças do exame) e os dados lidos deles. A busca é feita sob demanda, uma patente por vez: primeiro o pedido (POST), depois a consulta (GET). Em todos, {patente} é o id da patente, com o prefixo (ex.: id_62024) — o campo `id` devolvido pela lista e pelo detalhe de patentes, e a forma recomendada. O numero_inpi também é aceito (se dois registros tiverem o mesmo número, a resposta é 409 e pede o id). O codigo_interno continua aceito por enquanto, mas será desativado: o INPI muda o código entre publicações, e o mesmo código pode passar a apontar para outra patente. As respostas trazem o `id`, e o `status_url` e os `download_url` já vêm montados com ele.",
   endpoints: [
     {
       id: "patentes-arquivos-pedido",
@@ -343,19 +364,21 @@ const GRUPO_PATENTES_ARQUIVOS: GrupoEndpoints = {
         corpo: `{
   "status": 202,
   "message": "Request accepted",
+  "id": "id_62024",
   "codigo_interno": "1382696",
   "numero_inpi": "102016012496",
-  "status_url": "${BASE_URL}/api/patentes/1382696/arquivos"
+  "status_url": "${BASE_URL}/api/patentes/id_62024/arquivos"
 }`,
       },
       erros: [
+        ...ERROS_CHAVE_PATENTE,
         ERRO_PATENTE_NAO_ENCONTRADA,
         {
           status: 409,
-          quando: "Mais de uma patente tem esse numero_inpi. Use o codigo_interno.",
+          quando: "Mais de uma patente tem esse numero_inpi. Use o id.",
           corpo: `{
   "status": 409,
-  "message": "More than one patent has numero_inpi \\"102016012496\\"; use the codigo_interno."
+  "message": "More than one patent has numero_inpi \\"102016012496\\"; use the id."
 }`,
         },
         {
@@ -376,7 +399,7 @@ const GRUPO_PATENTES_ARQUIVOS: GrupoEndpoints = {
         },
         ...ERROS_COMUNS,
       ],
-      exemplo: `const resposta = await fetch("${BASE_URL}/api/patentes/102016012496/arquivos", {
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/patentes/id_62024/arquivos", {
   method: "POST",
   headers: { Authorization: \`Bearer \${accessToken}\` },
 });
@@ -395,6 +418,7 @@ const pedido = await resposta.json();
         status: 200,
         quando: "A patente já teve os PDFs pedidos.",
         corpo: `{
+  "id": "id_62024",
   "codigo_interno": "1382696",
   "numero_inpi": "102016012496",
   "status": "concluido",
@@ -413,7 +437,7 @@ const pedido = await resposta.json();
       "nome_arquivo": "102016012496-09-rpi2916-publicado.pdf",
       "bytes": 955298,
       "disponivel": true,
-      "download_url": "${BASE_URL}/api/patentes/1382696/arquivos/e6de1f12..."
+      "download_url": "${BASE_URL}/api/patentes/id_62024/arquivos/e6de1f12..."
     },
     ...
   ],
@@ -449,6 +473,7 @@ const pedido = await resposta.json();
 }`,
       },
       erros: [
+        ...ERROS_CHAVE_PATENTE,
         {
           status: 404,
           quando: "A patente não existe na base, ou os PDFs dela ainda não foram pedidos.",
@@ -459,7 +484,7 @@ const pedido = await resposta.json();
         },
         ...ERROS_COMUNS,
       ],
-      exemplo: `const resposta = await fetch("${BASE_URL}/api/patentes/102016012496/arquivos", {
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/patentes/id_62024/arquivos", {
   headers: { Authorization: \`Bearer \${accessToken}\` },
 });
 
@@ -483,6 +508,7 @@ const integra =
         corpo: `Location: https://...?X-Amz-Expires=300&...`,
       },
       erros: [
+        ...ERROS_CHAVE_PATENTE,
         {
           status: 404,
           quando: "O arquivo não é dessa patente.",

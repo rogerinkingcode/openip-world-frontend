@@ -252,7 +252,11 @@ export interface PatenteArquivo {
 }
 
 export interface PatenteArquivos {
+  // Id da linha de patentes_arquivos: é a chave das rotas do painel.
   id: string;
+  // Id da patente (id_<número>) e o código atual dela no INPI, que muda entre
+  // publicações. Nulos quando a patente saiu da base.
+  patente_id: string | null;
   codigo_interno: string | null;
   numero_inpi: string;
   titulo: string | null;
