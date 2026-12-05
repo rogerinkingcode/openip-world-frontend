@@ -227,7 +227,10 @@ export default function AppSidebar() {
         </Link>
       </div>
 
-      <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
+      {/* min-h-0 + flex-1: a lista ocupa o que sobra abaixo do logo e rola
+          dentro disso. A margem negativa leva a barra para perto da borda do
+          menu, em vez de deixá-la colada nos itens. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden duration-300 ease-linear sidebar-scrollbar -mr-3 pr-3">
         <nav className="mb-6" aria-label="Menu principal">
           <div className="flex flex-col gap-4">
             <div>

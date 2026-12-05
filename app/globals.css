@@ -278,6 +278,35 @@
   scrollbar-width: none; /* Firefox */
 }
 
+/* Barra de rolagem do menu lateral: fina, arredondada, discreta parada e um
+   pouco mais marcada quando o mouse está sobre o menu. Antes o menu usava
+   no-scrollbar: a rolagem existia, mas nada mostrava que havia mais itens
+   abaixo. */
+@utility sidebar-scrollbar {
+  &::-webkit-scrollbar {
+    @apply w-1.5;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    @apply bg-gray-200 rounded-full dark:bg-gray-700;
+  }
+
+  &:hover::-webkit-scrollbar-thumb {
+    @apply bg-gray-300 dark:bg-gray-600;
+  }
+
+  /* Só no Firefox, que não tem os pseudo-elementos acima. No Chrome, declarar
+     scrollbar-width/scrollbar-color faz o navegador ignorar o estilo de cima. */
+  @supports (-moz-appearance: none) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gray-300) transparent;
+  }
+}
+
 @utility custom-scrollbar {
   &::-webkit-scrollbar {
     @apply size-1.5;

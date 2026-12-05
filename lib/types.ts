@@ -116,7 +116,7 @@ export interface CargaPendencia {
   motivo: string;
   numero_inpi: string | null;
   codigo: string | null;
-  // A linha como veio do CSV. A tela não exibe; fica para a investigação.
+  // A linha como veio do CSV, já limpa. Aparece no modal de resolver.
   linha: Record<string, unknown>;
   created_at: string;
 }
@@ -126,6 +126,72 @@ export interface CargaPendencia {
 export interface CargaPendencias {
   total: number;
   pendencias: CargaPendencia[];
+}
+
+// Um processo que a carga removeu da base por ter saído do INPI. A cópia fica
+// guardada (lixeira) até expira_em. A linha inteira do processo não vem do
+// backend: só um nome curto, quando a categoria tem um.
+export interface ProcessoRemovido {
+  // BigInt no banco; chega como texto.
+  id: string;
+  // Tabela principal de onde o processo saiu.
+  table: string;
+  // O id que o processo tinha na tabela principal (BigInt; chega como texto).
+  processo_id: string;
+  numero_inpi: string | null;
+  codigo: string | null;
+  // Elemento nominativo da marca ou título do programa. Patentes, desenhos e
+  // contratos não têm um campo assim e vêm com null.
+  rotulo: string | null;
+  carga_id: string;
+  removido_em: string;
+  expira_em: string;
+}
+
+// Resposta de GET /list-removidos: só o que ainda não venceu. A lista tem teto
+// (os mais recentes); o total conta todos.
+export interface ProcessosRemovidos {
+  total: number;
+  removidos: ProcessoRemovido[];
+}
+
+// Resposta de POST /liberar-freio, no sucesso (HTTP 202) e no erro (400, 403,
+// 409, 502, 503). A mensagem é da API, em inglês.
+export interface LiberacaoDoFreio {
+  status: number;
+  message: string;
+}
+
+// Um processo que pode ser o dono de uma linha em quarentena: está na mesma
+// tabela principal e tem o mesmo número do INPI.
+export interface CandidatoDaPendencia {
+  // O id numérico (BigInt; chega como texto). É o que volta em
+  // POST /resolver-pendencia.
+  processo_id: string;
+  // O mesmo id no formato público da API: "id_123".
+  id: string;
+  codigo: string | null;
+  numero_inpi: string | null;
+  rotulo: string | null;
+  // Colunas de data preenchidas do processo ("data_deposito": "2020-02-01").
+  datas: Record<string, string>;
+}
+
+// Resposta de GET /pendencias/:id/candidatos. A lista tem teto de 50.
+export interface CandidatosDaPendencia {
+  pendencia: CargaPendencia;
+  candidatos: CandidatoDaPendencia[];
+}
+
+// Resposta de POST /resolver-pendencia e POST /restaurar-removido, no sucesso
+// (HTTP 200) e no erro (400, 403, 404, 409, 502, 503). A mensagem é da API, em
+// inglês; `resultado` e `processo_id` só vêm no sucesso.
+export interface AcaoDaCarga {
+  status: number;
+  message: string;
+  resultado?: "atualizado" | "inserido" | "restaurado";
+  // Id numérico do processo gravado ou restaurado (BigInt; chega como texto).
+  processo_id?: string;
 }
 
 // Um arquivo de uma seção da RPI (o PDF, o ZIP com XML/TXT).

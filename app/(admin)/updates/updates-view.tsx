@@ -7,14 +7,19 @@ import Skeleton from "@/components/ui/skeleton/Skeleton";
 import { useUser } from "@/context/UserContext";
 import { backendFetch } from "@/lib/api";
 import { dragToScroll } from "@/lib/dragToScroll";
-import type { CargaPendencias, UpdatesOverview } from "@/lib/types";
+import type {
+  CargaPendencias,
+  ProcessosRemovidos,
+  UpdatesOverview,
+} from "@/lib/types";
 import {
   UPDATE_GROUPS,
+  cargasRetidasPeloFreio,
   formatSourceLabel,
   summarizeUpdates,
 } from "@/lib/updates";
 import UpdatesMetrics, { UpdatesMetricsSkeleton } from "./updates-metrics";
-import UpdatesPendencias from "./updates-pendencias";
+import UpdatesProtecoes from "./updates-protecoes";
 import UpdatesTable, { UpdatesTableSkeleton } from "./updates-table";
 
 // A moldura fica parada e só as abas deslizam dentro dela. Elas ocupam a largura
@@ -52,6 +57,13 @@ function UpdatesDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [pendencias, setPendencias] = useState<CargaPendencias | null>(null);
   const [pendenciasError, setPendenciasError] = useState(false);
+  const [removidos, setRemovidos] = useState<ProcessosRemovidos | null>(null);
+  const [removidosError, setRemovidosError] = useState(false);
+  // Contadores de recarga: resolver uma linha da quarentena ou restaurar um
+  // processo da lixeira muda a lista no servidor, e somar um aqui refaz a busca
+  // só daquele bloco. A lista antiga fica na tela até a nova chegar.
+  const [pendenciasVersion, setPendenciasVersion] = useState(0);
+  const [removidosVersion, setRemovidosVersion] = useState(0);
   const [activeKey, setActiveKey] = useState<keyof UpdatesOverview>(
     UPDATE_GROUPS[0].key,
   );
@@ -66,7 +78,7 @@ function UpdatesDashboard() {
         if (!active) return;
 
         // Erros do backend chegam com HTTP 200 e um campo "status" no corpo.
-        if (body?.status && body.status !== 200) {
+        if (!res.ok || (body?.status && body.status !== 200)) {
           setError(body.message ?? "Não foi possível carregar as atualizações.");
           return;
         }
@@ -81,9 +93,9 @@ function UpdatesDashboard() {
     };
   }, []);
 
-  // Em chamada separada da de cima: se as pendências falharem, a tela de
-  // arquivos continua funcionando. Mas a falha é avisada, e não engolida — sem o
-  // aviso, "não carregou" e "não há pendência" ficariam iguais na tela.
+  // Em chamada separada da de cima: se a quarentena falhar, a tela de arquivos
+  // continua funcionando. Mas a falha é avisada no próprio bloco, e não
+  // engolida — sem o aviso, "não carregou" e "está vazia" ficariam iguais.
   useEffect(() => {
     let active = true;
 
@@ -99,6 +111,7 @@ function UpdatesDashboard() {
           return;
         }
         setPendencias(body as CargaPendencias);
+        setPendenciasError(false);
       } catch {
         if (active) setPendenciasError(true);
       }
@@ -107,25 +120,80 @@ function UpdatesDashboard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [pendenciasVersion]);
+
+  // A lixeira, também em chamada própria e pelo mesmo motivo.
+  useEffect(() => {
+    let active = true;
+
+    (async () => {
+      try {
+        const res = await backendFetch("/list-removidos");
+        const body = await res.json();
+        if (!active) return;
+
+        // Mesmo formato de erro do /list-all-updates: HTTP 200 com "status".
+        if (!res.ok || (body?.status && body.status !== 200)) {
+          setRemovidosError(true);
+          return;
+        }
+        setRemovidos(body as ProcessosRemovidos);
+        setRemovidosError(false);
+      } catch {
+        if (active) setRemovidosError(true);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [removidosVersion]);
 
   const rows = useMemo(
     () => (data ? (data[activeKey] ?? []) : []),
     [data, activeKey],
   );
   const summary = useMemo(() => summarizeUpdates(rows), [rows]);
+  // O freio não tem rota própria: sai das mesmas linhas da tabela de arquivos.
+  const retidas = useMemo(
+    () => (data ? cargasRetidasPeloFreio(data) : null),
+    [data],
+  );
+
+  // As proteções ficam fora do "carregou / falhou" da lista de arquivos: se a
+  // lista falhar, a quarentena e a lixeira (que vêm de outras chamadas) seguem
+  // na tela, e o bloco do freio avisa que não deu para saber.
+  const protecoes = (
+    <UpdatesProtecoes
+      pendencias={{ data: pendencias, failed: pendenciasError }}
+      retidas={{ data: retidas, failed: error !== null }}
+      removidos={{ data: removidos, failed: removidosError }}
+      onPendenciasChanged={() => setPendenciasVersion((v) => v + 1)}
+      onRemovidosChanged={() => setRemovidosVersion((v) => v + 1)}
+    />
+  );
 
   if (error) {
     return (
-      <Alert
-        variant="error"
-        title="Não foi possível carregar as atualizações"
-        message={error}
-      />
+      <div className="space-y-6">
+        <Alert
+          variant="error"
+          title="Não foi possível carregar as atualizações"
+          message={error}
+        />
+        {protecoes}
+      </div>
     );
   }
 
-  if (!data) return <UpdatesSkeleton />;
+  if (!data) {
+    return (
+      <div className="space-y-6">
+        <UpdatesSkeleton />
+        {protecoes}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -185,18 +253,7 @@ function UpdatesDashboard() {
       <UpdatesMetrics summary={summary} />
       <UpdatesTable rows={rows} summary={summary} />
 
-      {/* Não segue a aba ativa: a pendência é da carga inteira, e escondê-la
-          atrás de uma aba faria o admin não ver que ela existe. */}
-      {pendenciasError && (
-        <Alert
-          variant="warning"
-          title="Não foi possível carregar as pendências da carga"
-          message="A lista de arquivos acima não é afetada. Recarregue a página para tentar de novo."
-        />
-      )}
-      {pendencias && pendencias.pendencias.length > 0 && (
-        <UpdatesPendencias data={pendencias} />
-      )}
+      {protecoes}
     </div>
   );
 }
