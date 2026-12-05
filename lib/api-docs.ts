@@ -315,9 +315,9 @@ return accessToken;
   ],
 };
 
-// O {patente} segue a regra do detalhe: id_ malformado e código desativado
-// respondem 400 com as mesmas mensagens.
-const ERROS_CHAVE_PATENTE: Resposta[] = [
+// O {patente} e o {marca} das rotas de arquivos seguem a regra do detalhe: id_
+// malformado e código desativado respondem 400 com as mesmas mensagens.
+const ERROS_CHAVE_ARQUIVOS: Resposta[] = [
   {
     status: 400,
     quando: "O id não está no formato id_<número>.",
@@ -371,7 +371,7 @@ const GRUPO_PATENTES_ARQUIVOS: GrupoEndpoints = {
 }`,
       },
       erros: [
-        ...ERROS_CHAVE_PATENTE,
+        ...ERROS_CHAVE_ARQUIVOS,
         ERRO_PATENTE_NAO_ENCONTRADA,
         {
           status: 409,
@@ -473,7 +473,7 @@ const pedido = await resposta.json();
 }`,
       },
       erros: [
-        ...ERROS_CHAVE_PATENTE,
+        ...ERROS_CHAVE_ARQUIVOS,
         {
           status: 404,
           quando: "A patente não existe na base, ou os PDFs dela ainda não foram pedidos.",
@@ -508,7 +508,7 @@ const integra =
         corpo: `Location: https://...?X-Amz-Expires=300&...`,
       },
       erros: [
-        ...ERROS_CHAVE_PATENTE,
+        ...ERROS_CHAVE_ARQUIVOS,
         {
           status: 404,
           quando: "O arquivo não é dessa patente.",
@@ -550,7 +550,7 @@ const GRUPO_MARCAS_ARQUIVOS: GrupoEndpoints = {
   id: "marcas-arquivos",
   titulo: "PDFs das marcas",
   descricao:
-    "Os PDFs que o INPI guarda de uma marca (certificado de registro e inteiro teor de despachos, como pareceres e decisões) e os dados lidos deles. A busca é feita sob demanda, uma marca por vez: primeiro o pedido (POST), depois a consulta (GET). Em todos, {marca} é o codigo_interno ou o numero_inpi (9 dígitos).",
+    "Os PDFs que o INPI guarda de uma marca (certificado de registro e inteiro teor de despachos, como pareceres e decisões) e os dados lidos deles. A busca é feita sob demanda, uma marca por vez: primeiro o pedido (POST), depois a consulta (GET). Em todos, {marca} é o id da marca, com o prefixo (ex.: id_62024) — o campo `id` devolvido pela lista, pelo detalhe e pela busca fonética de marcas, e a forma recomendada. O numero_inpi (9 dígitos) também é aceito (se dois registros tiverem o mesmo número, a resposta é 409 e pede o id). O codigo_interno continua aceito por enquanto, mas será desativado: o INPI muda o código entre publicações, e o mesmo código pode passar a apontar para outra marca. As respostas trazem o `id`, e o `status_url` e os `download_url` já vêm montados com ele.",
   endpoints: [
     {
       id: "marcas-arquivos-pedido",
@@ -565,19 +565,21 @@ const GRUPO_MARCAS_ARQUIVOS: GrupoEndpoints = {
         corpo: `{
   "status": 202,
   "message": "Request accepted",
+  "id": "id_62024",
   "codigo_interno": "6213981",
   "numero_inpi": "939065509",
-  "status_url": "${BASE_URL}/api/marcas/6213981/arquivos"
+  "status_url": "${BASE_URL}/api/marcas/id_62024/arquivos"
 }`,
       },
       erros: [
+        ...ERROS_CHAVE_ARQUIVOS,
         ERRO_MARCA_NAO_ENCONTRADA,
         {
           status: 409,
-          quando: "Mais de uma marca tem esse numero_inpi. Use o codigo_interno.",
+          quando: "Mais de uma marca tem esse numero_inpi. Use o id.",
           corpo: `{
   "status": 409,
-  "message": "More than one trademark has numero_inpi \\"939065509\\"; use the codigo_interno."
+  "message": "More than one trademark has numero_inpi \\"939065509\\"; use the id."
 }`,
         },
         {
@@ -598,7 +600,7 @@ const GRUPO_MARCAS_ARQUIVOS: GrupoEndpoints = {
         },
         ...ERROS_COMUNS,
       ],
-      exemplo: `const resposta = await fetch("${BASE_URL}/api/marcas/939065509/arquivos", {
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/marcas/id_62024/arquivos", {
   method: "POST",
   headers: { Authorization: \`Bearer \${accessToken}\` },
 });
@@ -617,6 +619,7 @@ const pedido = await resposta.json();
         status: 200,
         quando: "A marca já teve os PDFs pedidos.",
         corpo: `{
+  "id": "id_62024",
   "codigo_interno": "6213981",
   "numero_inpi": "939065509",
   "status": "concluido",
@@ -636,7 +639,7 @@ const pedido = await resposta.json();
       "nome_arquivo": "939065509-01-rpi2912-certificado.pdf",
       "bytes": 120345,
       "disponivel": true,
-      "download_url": "${BASE_URL}/api/marcas/6213981/arquivos/659baaf8..."
+      "download_url": "${BASE_URL}/api/marcas/id_62024/arquivos/659baaf8..."
     },
     {
       "id": "939065509_2909_029",
@@ -649,7 +652,7 @@ const pedido = await resposta.json();
       "nome_arquivo": "939065509-02-rpi2909-despachoIPAS029.pdf",
       "bytes": 85210,
       "disponivel": true,
-      "download_url": "${BASE_URL}/api/marcas/6213981/arquivos/939065509_2909_029"
+      "download_url": "${BASE_URL}/api/marcas/id_62024/arquivos/939065509_2909_029"
     }
   ],
   "documentos": [
@@ -680,6 +683,7 @@ const pedido = await resposta.json();
 }`,
       },
       erros: [
+        ...ERROS_CHAVE_ARQUIVOS,
         {
           status: 404,
           quando: "A marca não existe na base, ou os PDFs dela ainda não foram pedidos.",
@@ -690,7 +694,7 @@ const pedido = await resposta.json();
         },
         ...ERROS_COMUNS,
       ],
-      exemplo: `const resposta = await fetch("${BASE_URL}/api/marcas/939065509/arquivos", {
+      exemplo: `const resposta = await fetch("${BASE_URL}/api/marcas/id_62024/arquivos", {
   headers: { Authorization: \`Bearer \${accessToken}\` },
 });
 
@@ -711,6 +715,7 @@ const certificado = documentos.find((d) => d.tipo === "certificado_registro");`,
         corpo: `Location: https://...?X-Amz-Expires=300&...`,
       },
       erros: [
+        ...ERROS_CHAVE_ARQUIVOS,
         {
           status: 404,
           quando: "O arquivo não é dessa marca.",
@@ -778,7 +783,7 @@ const GRUPOS_INPI: GrupoEndpoints[] = [
         caminho: "/marca/search",
         titulo: "Busca fonética de marcas",
         descricao:
-          "Encontra marcas que SOAM parecido com o termo, mesmo escritas de forma diferente. É a busca usada para avaliar colidência: \"Kolla\" encontra \"Cola\", \"Nattura\" encontra \"Natura\".",
+          "Encontra marcas que SOAM parecido com o termo, mesmo escritas de forma diferente. É a busca usada para avaliar colidência: \"Kolla\" encontra \"Cola\", \"Nattura\" encontra \"Natura\". Cada resultado traz o campo `id` (formato id_<número>): é o identificador estável da marca e o que se deve guardar e usar no detalhe (/api/marcas/{id}) e nos PDFs (/api/marcas/{id}/arquivos). O codigo_interno continua na resposta, mas o INPI o muda entre publicações.",
         parametros: [{ nome: "q", descricao: "Termo buscado. Obrigatório.", exemplo: "legitima" }],
         sucesso: {
           status: 200,
@@ -787,10 +792,11 @@ const GRUPOS_INPI: GrupoEndpoints[] = [
   "total": 50,
   "results": [
     {
-      "id": "1000371",
+      "id": "id_62024",
       "score": 97.5,
-      "nome": "ÁGUA MINERAL NATURAL LEGITIMA",
+      "codigo_interno": "1000371",
       "numero_inpi": "820095370",
+      "nome": "ÁGUA MINERAL NATURAL LEGITIMA",
       "classe": ["32"],
       "situacao": "Registro de marca extinto"
     }
@@ -816,7 +822,8 @@ const GRUPOS_INPI: GrupoEndpoints[] = [
 const { total, results } = await resposta.json();
 
 // "score" é a proximidade sonora: quanto maior, mais parecido.
-results.forEach((marca) => console.log(marca.score, marca.nome));`,
+// Guarde marca.id (id_<número>) para abrir o detalhe ou pedir os PDFs.
+results.forEach((marca) => console.log(marca.score, marca.id, marca.nome));`,
       },
     ],
   },
