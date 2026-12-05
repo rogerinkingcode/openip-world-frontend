@@ -10,7 +10,12 @@ import {
 } from "@/components/ui/table";
 import { ArrowRightIcon, DownloadIcon, TimeIcon } from "@/icons";
 import type { UpdateRecord } from "@/lib/types";
-import { formatDate, formatDateTime, type UpdatesSummary } from "@/lib/updates";
+import {
+  formatDate,
+  formatDateTime,
+  type UpdatesSummary,
+  formatStatusDetail,
+} from "@/lib/updates";
 
 const COLUMNS = [
   "Tabela",
@@ -26,8 +31,8 @@ const COLUMNS = [
   "Arquivo",
 ];
 
-// Exportados para a tabela de pendências da carga (updates-pendencias.tsx), que
-// fica logo abaixo desta e precisa ter a mesma cara.
+// Exportados para os blocos de "Proteções da carga" (updates-pendencias.tsx e
+// updates-protecoes.tsx), que ficam logo abaixo desta e precisam ter a mesma cara.
 export const HEAD_CELL =
   "px-5 py-3 font-medium text-gray-500 text-start text-theme-xs whitespace-nowrap dark:text-gray-400";
 export const CELL = "px-5 py-4 text-start whitespace-nowrap";
@@ -89,6 +94,36 @@ export function TableFrame({
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+// Os três estados sem tabela dos blocos de "Proteções da carga". São frases
+// diferentes de propósito: "vazio", "carregando" e "não carregou" não podem
+// parecer a mesma coisa para quem está conferindo se há algo retido.
+const BLOCK_NOTE =
+  "border-t border-gray-100 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400 sm:px-6";
+
+export function BlockEmpty({ children }: { children: ReactNode }) {
+  return <p className={BLOCK_NOTE}>{children}</p>;
+}
+
+export function BlockLoading({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className={BLOCK_NOTE}>
+      <Skeleton className="h-3.5 w-64 max-w-full" />
+    </div>
+  );
+}
+
+export function BlockError({ what }: { what: string }) {
+  return (
+    <p
+      role="alert"
+      className={`${BLOCK_NOTE} font-medium text-warning-700 dark:text-warning-400`}
+    >
+      Não foi possível carregar {what}. Isto não quer dizer que esteja vazio:
+      recarregue a página para tentar de novo.
+    </p>
   );
 }
 
@@ -202,7 +237,8 @@ function Row({ row }: { row: UpdateRecord }) {
               size="sm"
               color="warning"
               title={
-                row.status_detail ?? "Ainda vamos atualizar nas próximas 24 horas"
+                formatStatusDetail(row.status_detail) ??
+                "Ainda vamos atualizar nas próximas 24 horas"
               }
             >
               Aguardando
@@ -213,7 +249,7 @@ function Row({ row }: { row: UpdateRecord }) {
                 causa vivia só no log do container. */}
             {row.status_detail && (
               <span className="max-w-[220px] text-theme-xs leading-tight text-warning-700 dark:text-warning-400">
-                {row.status_detail}
+                {formatStatusDetail(row.status_detail)}
               </span>
             )}
           </div>
