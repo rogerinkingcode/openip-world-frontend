@@ -331,7 +331,11 @@ export interface MarcaArquivo {
 }
 
 export interface MarcaArquivos {
+  // Id da linha de marcas_arquivos: é a chave das rotas do painel.
   id: string;
+  // Id da marca (id_<número>) e o código atual dela no INPI, que muda entre
+  // publicações. Nulos quando a marca saiu da base.
+  marca_id: string | null;
   codigo_interno: string | null;
   numero_inpi: string;
   // Elemento nominativo da marca (nulo nas figurativas).
