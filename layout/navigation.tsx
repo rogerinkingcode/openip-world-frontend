@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   DocsIcon,
+  GridIcon,
   PlugInIcon,
   QueueIcon,
   TableIcon,
@@ -64,6 +65,11 @@ export const adminItems: NavItem[] = [
     icon: <UsersIcon />,
     name: "Usuários",
     path: "/users",
+  },
+  {
+    icon: <GridIcon />,
+    name: "Planos",
+    path: "/planos",
   },
   {
     icon: <QueueIcon />,
@@ -130,6 +136,13 @@ export const searchItems: SearchItem[] = [
     description: "Criar e gerenciar logins de clientes",
     path: "/users",
     icon: <UsersIcon />,
+    adminOnly: true,
+  },
+  {
+    name: "Planos",
+    description: "Limites de uso da API de cada plano",
+    path: "/planos",
+    icon: <GridIcon />,
     adminOnly: true,
   },
   {

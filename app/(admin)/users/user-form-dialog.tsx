@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Label from "@/components/form/Label";
+import Select from "@/components/form/Select";
 import Input from "@/components/form/input/InputField";
 import Switch from "@/components/form/switch/Switch";
 import Alert from "@/components/ui/alert/Alert";
@@ -10,7 +11,10 @@ import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/context/ToastContext";
 import { CopyIcon, EyeCloseIcon, EyeIcon } from "@/icons";
 import { backendFetch } from "@/lib/api";
-import type { ManagedUser } from "@/lib/types";
+import type { ManagedUser, Plano } from "@/lib/types";
+
+// Plano de toda conta nova, igual ao padrão do schema no backend.
+const PLANO_PADRAO = "basico";
 
 // Devem acompanhar o backend (UserServices).
 const MIN_PASSWORD_LENGTH = 8;
@@ -75,9 +79,35 @@ export default function UserFormDialog({
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<Role>(initial?.role === "admin" ? "admin" : "user");
   const [active, setActive] = useState(initial ? !initial.isBlocked : true);
+  const [planoId, setPlanoId] = useState(initial?.plano.id ?? PLANO_PADRAO);
+  const [planos, setPlanos] = useState<Plano[] | null>(null);
+  const [planosError, setPlanosError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
+
+  // Os planos vêm a cada abertura: o admin pode ter renomeado ou mudado os
+  // limites na página de Planos desde a última vez.
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await backendFetch("/planos");
+        const body = await res.json();
+        if (!active) return;
+        if (body?.status === 200) setPlanos(body.items as Plano[]);
+        else setPlanosError(true);
+      } catch {
+        if (active) setPlanosError(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  const planoEscolhido = planos?.find((plano) => plano.id === planoId);
 
   // O efeito do Modal (filho) roda antes e já abriu o <dialog>: o campo pode receber foco.
   useEffect(() => {
@@ -118,6 +148,8 @@ export default function UserFormDialog({
       lastName: lastName.trim(),
       email: email.trim(),
     };
+    // Sem a lista carregada o campo não aparece, e o plano atual fica como está.
+    if (planos) body.planoId = planoId;
     if (!isSelf) {
       body.role = role;
       body.isBlocked = !active;
@@ -198,6 +230,29 @@ export default function UserFormDialog({
               autoComplete="off"
               placeholder="cliente@empresa.com"
             />
+          </div>
+
+          <div className="sm:col-span-2">
+            <Label htmlFor="user-plano">Plano</Label>
+            {planos ? (
+              <Select
+                id="user-plano"
+                value={planoId}
+                onChange={(e) => setPlanoId(e.target.value)}
+                options={planos.map((plano) => ({ value: plano.id, label: plano.nome }))}
+              />
+            ) : (
+              <div className="flex h-11 items-center rounded-lg border border-gray-300 px-4 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                {planosError ? "Não foi possível carregar os planos." : "Carregando planos..."}
+              </div>
+            )}
+            <p className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400">
+              {(isSelf ? initial?.role : role) === "admin"
+                ? "Administradores não são limitados pelo plano."
+                : planoEscolhido
+                  ? `Até ${planoEscolhido.requisicoesPorMinuto.toLocaleString("pt-BR")} requisições por minuto e ${planoEscolhido.conexoesSimultaneas} ao mesmo tempo, somando todos os tokens da conta.`
+                  : "Limita o uso da API da conta, somando todos os tokens dela."}
+            </p>
           </div>
 
           {isSelf ? (

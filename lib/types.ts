@@ -24,6 +24,20 @@ export interface ManagedUser {
   createdAt: string;
   // Quantidade de tokens de API da conta.
   tokens: number;
+  plano: { id: string; nome: string };
+}
+
+// Plano de uso da API (GET /planos), só para admin. As conexões simultâneas vêm
+// calculadas pelo backend a partir das requisições por minuto.
+export interface Plano {
+  id: string;
+  nome: string;
+  requisicoesPorMinuto: number;
+  conexoesSimultaneas: number;
+  ordem: number;
+  updatedAt: string;
+  // Contas neste plano.
+  usuarios: number;
 }
 
 export interface UsersPage {

@@ -69,6 +69,32 @@ export const ERROS_COMUNS: Resposta[] = [
   "message": "The access token is expired"
 }`,
   },
+  // Limites do plano da conta (backend: auth/limitesDoPlano.ts). Toda resposta
+  // traz X-RateLimit-Limit, X-RateLimit-Remaining e X-RateLimit-Reset.
+  {
+    status: 429,
+    quando:
+      "Limite de requisições por minuto do plano atingido. Vale para a conta inteira, somando todos os tokens dela. O cabeçalho Retry-After diz em quantos segundos o minuto vira; os cabeçalhos X-RateLimit-Limit, X-RateLimit-Remaining e X-RateLimit-Reset, presentes em toda resposta, mostram a cota.",
+    corpo: `{
+  "status": 429,
+  "error": "rate_limit_exceeded",
+  "message": "This account allows 60 requests per minute. Try again in 23 second(s).",
+  "limit": 60,
+  "retryAfter": 23
+}`,
+  },
+  {
+    status: 429,
+    quando:
+      "Requisições simultâneas demais: a conta já tem o máximo do plano em andamento. Espere uma resposta antes de mandar outra.",
+    corpo: `{
+  "status": 429,
+  "error": "too_many_concurrent_requests",
+  "message": "This account allows 2 simultaneous request(s). Wait for a response before sending another.",
+  "limit": 2,
+  "retryAfter": 1
+}`,
+  },
   {
     status: 500,
     quando: "Falha inesperada no servidor.",
