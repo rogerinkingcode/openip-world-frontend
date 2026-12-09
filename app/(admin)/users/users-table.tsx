@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table";
 import type { ManagedUser } from "@/lib/types";
 
-const COLUMNS = ["Usuário", "Perfil", "Situação", "Tokens", "Criado em", "Ações"];
+const COLUMNS = ["Usuário", "Perfil", "Plano", "Situação", "Tokens", "Criado em", "Ações"];
 
 const HEAD_CELL =
   "px-5 py-3 font-medium text-gray-500 text-start text-theme-xs whitespace-nowrap dark:text-gray-400 sm:px-6";
@@ -27,7 +27,7 @@ const DANGER_BUTTON =
 function UsersTableFrame({ children }: { children: ReactNode }) {
   return (
     <div className="max-w-full overflow-x-auto custom-scrollbar">
-      <Table className="min-w-[860px]">
+      <Table className="min-w-[960px]">
         <TableHeader className="border-y border-gray-100 dark:border-gray-800">
           <TableRow>
             {COLUMNS.map((column) => (
@@ -86,6 +86,10 @@ export default function UsersTable({
                 {user.role === "admin" ? "Administrador" : "Cliente"}
               </Badge>
             </TableCell>
+            {/* Admin não é limitado pelo plano: o nome aparece esmaecido. */}
+            <TableCell className={user.role === "admin" ? MUTED_CELL : `${CELL} text-theme-sm text-gray-800 dark:text-white/90`}>
+              {user.plano.nome}
+            </TableCell>
             <TableCell className={CELL}>
               <Badge size="sm" color={user.isBlocked ? "error" : "success"}>
                 {user.isBlocked ? "Bloqueado" : "Ativo"}
@@ -143,6 +147,9 @@ export function UsersTableSkeleton({ rows = 5 }: { rows?: number }) {
           </TableCell>
           <TableCell className={CELL}>
             <Skeleton className="h-[22px] w-24 rounded-full" />
+          </TableCell>
+          <TableCell className={CELL}>
+            <Skeleton className="h-3.5 w-20" />
           </TableCell>
           <TableCell className={CELL}>
             <Skeleton className="h-[22px] w-16 rounded-full" />
