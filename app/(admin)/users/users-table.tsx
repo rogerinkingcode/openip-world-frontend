@@ -95,7 +95,9 @@ export default function UsersTable({
                 {user.isBlocked ? "Bloqueado" : "Ativo"}
               </Badge>
             </TableCell>
-            <TableCell className={MUTED_CELL}>{user.tokens}</TableCell>
+            <TableCell className={MUTED_CELL}>
+              {user.tokensApi} API · {user.tokensMcp} MCP
+            </TableCell>
             <TableCell className={MUTED_CELL}>
               {new Date(user.createdAt).toLocaleDateString("pt-BR")}
             </TableCell>
@@ -155,7 +157,7 @@ export function UsersTableSkeleton({ rows = 5 }: { rows?: number }) {
             <Skeleton className="h-[22px] w-16 rounded-full" />
           </TableCell>
           <TableCell className={CELL}>
-            <Skeleton className="h-3.5 w-6" />
+            <Skeleton className="h-3.5 w-24" />
           </TableCell>
           <TableCell className={CELL}>
             <Skeleton className="h-3.5 w-20" />
