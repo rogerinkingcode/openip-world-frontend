@@ -37,7 +37,7 @@ export default function AppHeader() {
             {isMobileOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
 
-          <Link href="/profile" className="lg:hidden">
+          <Link href="/dashboard" className="lg:hidden">
             <Logo />
           </Link>
 

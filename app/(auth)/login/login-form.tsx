@@ -95,7 +95,7 @@ export default function LoginForm() {
         // Só guarda credenciais que o backend aceitou.
         saveLogin({ email, password });
         toast.success("Login realizado com sucesso.");
-        router.push("/profile");
+        router.push("/dashboard");
         router.refresh();
       } else if (data.status === 403) {
         // O backend só responde 403 com a senha correta: é conta bloqueada.

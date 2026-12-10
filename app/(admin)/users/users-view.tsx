@@ -12,6 +12,7 @@ import { PlusIcon, SearchIcon } from "@/icons";
 import { backendFetch } from "@/lib/api";
 import type { ManagedUser, UsersPage } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import CortesiaDialog from "./cortesia-dialog";
 import DeleteUserDialog from "./delete-user-dialog";
 import UserFormDialog from "./user-form-dialog";
 import UsersTable, { UsersTableSkeleton } from "./users-table";
@@ -107,6 +108,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
   const [formOpen, setFormOpen] = useState(false);
   const [formUser, setFormUser] = useState<ManagedUser | null>(null);
   const [deleting, setDeleting] = useState<ManagedUser | null>(null);
+  const [cortesia, setCortesia] = useState<ManagedUser | null>(null);
 
   const queryKey = useMemo(() => {
     const params = new URLSearchParams({
@@ -252,6 +254,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
             currentUserId={currentUserId}
             onEdit={(user) => openForm(user)}
             onDelete={setDeleting}
+            onCortesia={setCortesia}
           />
         </div>
       ) : (
@@ -297,6 +300,11 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
         user={deleting}
         onClose={() => setDeleting(null)}
         onDeleted={reload}
+      />
+      <CortesiaDialog
+        user={cortesia}
+        onClose={() => setCortesia(null)}
+        onSaved={reload}
       />
     </div>
   );

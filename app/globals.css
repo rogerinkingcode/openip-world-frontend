@@ -471,3 +471,31 @@
     animation-duration: 1ms;
   }
 }
+
+/* Cartão de crédito animado da página de pagamento (cartao-animado.tsx): o
+   cartão flutua devagar e um brilho atravessa a frente. Quem pede menos
+   movimento não vê nenhum dos dois (motion-safe: no componente). */
+@theme {
+  --animate-cartao-flutua: cartao-flutua 6s ease-in-out infinite;
+  --animate-cartao-brilho: cartao-brilho 6s ease-in-out infinite;
+
+  @keyframes cartao-flutua {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-1.5deg);
+    }
+    50% {
+      transform: translateY(-10px) rotate(1.5deg);
+    }
+  }
+
+  @keyframes cartao-brilho {
+    0% {
+      transform: translateX(-150%) skewX(-20deg);
+    }
+    55%,
+    100% {
+      transform: translateX(350%) skewX(-20deg);
+    }
+  }
+}

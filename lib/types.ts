@@ -27,6 +27,8 @@ export interface ManagedUser {
   tokensApi: number;
   tokensMcp: number;
   plano: { id: string; nome: string };
+  // Até quando a conta pode usar a API e o MCP (null: nunca contratou).
+  acessoAte: string | null;
 }
 
 // Plano de uso da API (GET /planos), só para admin. As conexões simultâneas vêm
@@ -35,6 +37,8 @@ export interface Plano {
   id: string;
   nome: string;
   requisicoesPorMinuto: number;
+  // Preço de um mês, em centavos.
+  precoCentavos: number;
   conexoesSimultaneas: number;
   ordem: number;
   updatedAt: string;
@@ -476,4 +480,84 @@ export interface MarcaRevisao {
   id: string;
   numero_inpi: string;
   itens: MarcaItemRevisao[];
+}
+
+// Periodicidade de compra (GET /periodicidades, admin). Valor = preço mensal ×
+// meses, menos o desconto.
+export interface Periodicidade {
+  id: string;
+  nome: string;
+  meses: number;
+  descontoPercentual: number;
+  disponivel: boolean;
+  updatedAt: string;
+}
+
+export type TipoDeUso = "api" | "mcp";
+
+export interface UsoDoTipo {
+  minuto: number;
+  hoje: number;
+}
+
+// Situação da conta para o dashboard (GET /minha-conta).
+export interface MinhaConta {
+  // Admin não é cobrado nem limitado.
+  isento: boolean;
+  plano: {
+    id: string;
+    nome: string;
+    servico: string;
+    requisicoesPorMinuto: number;
+    precoCentavos: number;
+  };
+  acesso: {
+    ativo: boolean;
+    validaAte: string | null;
+    origem: "pagamento" | "cortesia" | null;
+    periodicidade: string | null;
+  };
+  // null: contador indisponível no momento.
+  uso: Record<TipoDeUso, UsoDoTipo> | null;
+  minutoReiniciaEm: number;
+}
+
+// Catálogo de compra (GET /pagamento/catalogo). Os valores vêm calculados.
+export interface CatalogoPlano {
+  id: string;
+  nome: string;
+  requisicoesPorMinuto: number;
+  precoCentavos: number;
+  precos: { periodicidadeId: string; valorCentavos: number; semDescontoCentavos: number }[];
+}
+
+export interface Catalogo {
+  periodicidades: { id: string; nome: string; meses: number; descontoPercentual: number }[];
+  servicos: { id: string; nome: string; planos: CatalogoPlano[] }[];
+}
+
+// Cartão salvo. Nunca o número inteiro: só o que se mostra.
+export interface CartaoSalvo {
+  id: string;
+  bandeira: string;
+  ultimos4: string;
+  mesValidade: number;
+  anoValidade: number;
+  nomeImpresso: string;
+  createdAt: string;
+}
+
+export interface PagamentoFeito {
+  id: string;
+  valorCentavos: number;
+  descontoPercentual: number;
+  meses: number;
+  cartaoBandeira: string;
+  cartaoUltimos4: string;
+  status: "pendente" | "aprovado" | "recusado";
+  motivoRecusa: string | null;
+  createdAt: string;
+  plano: { nome: string };
+  periodicidade: { nome: string };
+  assinatura: { validaAte: string } | null;
 }

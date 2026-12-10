@@ -8,13 +8,15 @@ import Button from "@/components/ui/button/Button";
 import Skeleton from "@/components/ui/skeleton/Skeleton";
 import { useToast } from "@/context/ToastContext";
 import { useUser } from "@/context/UserContext";
+import Switch from "@/components/form/switch/Switch";
 import { backendFetch } from "@/lib/api";
+import { centavosDe, reais, textoDeCentavos } from "@/lib/dinheiro";
 import {
   conexoesDoPlano,
   MAX_REQUISICOES_POR_MINUTO,
   MIN_REQUISICOES_POR_MINUTO,
 } from "@/lib/planos";
-import type { Plano } from "@/lib/types";
+import type { Periodicidade, Plano } from "@/lib/types";
 
 const CARD_CLASS =
   "overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]";
@@ -28,9 +30,10 @@ function CardHeader() {
         Planos
       </h3>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Limites de uso da API de cada plano. Valem para a conta inteira, somando
-        todos os tokens dela, e mudam na hora para todos os clientes do plano.
-        Administradores não são limitados.
+        Preço mensal e limites de uso de cada plano. Os limites valem para a
+        conta inteira, somando todos os tokens dela, e mudam na hora para todos
+        os clientes do plano. O preço vale para as próximas compras.
+        Administradores não são limitados nem cobrados.
       </p>
     </div>
   );
@@ -45,6 +48,7 @@ export function PlanosSkeleton() {
           <div key={i} className={PLANO_CLASS}>
             <Skeleton className="h-5 w-28" />
             <Skeleton className="mt-6 h-11 w-full rounded-lg" />
+            <Skeleton className="mt-5 h-11 w-full rounded-lg" />
             <Skeleton className="mt-5 h-11 w-full rounded-lg" />
             <Skeleton className="mt-5 h-16 w-full rounded-lg" />
             <Skeleton className="mt-5 h-9 w-24 self-end rounded-lg" />
@@ -72,7 +76,12 @@ export default function PlanosView() {
     );
   }
 
-  return <PlanosManager />;
+  return (
+    <div className="space-y-6">
+      <PlanosManager />
+      <PeriodicidadesManager />
+    </div>
+  );
 }
 
 function PlanosManager() {
@@ -140,6 +149,7 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
   const toast = useToast();
   const [nome, setNome] = useState(plano.nome);
   const [requisicoes, setRequisicoes] = useState(String(plano.requisicoesPorMinuto));
+  const [preco, setPreco] = useState(textoDeCentavos(plano.precoCentavos));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -148,7 +158,12 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
     Number.isInteger(valor) &&
     valor >= MIN_REQUISICOES_POR_MINUTO &&
     valor <= MAX_REQUISICOES_POR_MINUTO;
-  const alterado = nome.trim() !== plano.nome || valor !== plano.requisicoesPorMinuto;
+  const precoCentavos = centavosDe(preco);
+  const precoValido = precoCentavos !== null && precoCentavos >= 1;
+  const alterado =
+    nome.trim() !== plano.nome ||
+    valor !== plano.requisicoesPorMinuto ||
+    precoCentavos !== plano.precoCentavos;
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -162,13 +177,17 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
       );
       return;
     }
+    if (!precoValido) {
+      setError("Informe o preço mensal em reais, por exemplo 99,90.");
+      return;
+    }
 
     setSaving(true);
     setError(null);
     try {
       const res = await backendFetch(`/planos/${plano.id}`, {
         method: "PUT",
-        body: JSON.stringify({ nome: nome.trim(), requisicoesPorMinuto: valor }),
+        body: JSON.stringify({ nome: nome.trim(), requisicoesPorMinuto: valor, precoCentavos }),
       });
       const body = await res.json();
       if (body?.status === 200) {
@@ -204,6 +223,18 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
             onChange={(e) => setNome(e.target.value)}
             maxLength={60}
             autoComplete="off"
+          />
+        </div>
+        <div>
+          <Label htmlFor={`plano-preco-${plano.id}`}>Preço mensal (R$)</Label>
+          <Input
+            id={`plano-preco-${plano.id}`}
+            inputMode="decimal"
+            value={preco}
+            onChange={(e) => setPreco(e.target.value.replace(/[^\d.,]/g, ""))}
+            placeholder="99,90"
+            error={!precoValido}
+            hint={precoValido ? reais(precoCentavos) + " por mês" : undefined}
           />
         </div>
         <div>
@@ -246,6 +277,138 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
         </span>
         <Button size="sm" type="submit" disabled={saving || !alterado}>
           {saving ? "Salvando..." : "Salvar"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+// ------------------------------------------------------------ periodicidades
+
+function PeriodicidadesManager() {
+  const [itens, setItens] = useState<Periodicidade[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const body = await (await backendFetch("/periodicidades")).json();
+      if (body?.status !== 200) {
+        setError(body?.message ?? "Não foi possível carregar as periodicidades.");
+        return;
+      }
+      setItens(body.items as Periodicidade[]);
+      setError(null);
+    } catch {
+      setError("Erro de conexão com o servidor.");
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial vinda da API
+    void load();
+  }, [load]);
+
+  return (
+    <div className={CARD_CLASS}>
+      <div className="px-5 py-4 sm:px-6 sm:py-5">
+        <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+          Periodicidades
+        </h3>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          Por quanto tempo o cliente pode comprar o plano e o desconto de cada
+          opção, aplicado sobre o total. Só as ligadas aparecem na compra; quem
+          já comprou numa periodicidade desligada não é afetado.
+        </p>
+      </div>
+      {error && (
+        <div className="px-5 pb-5 sm:px-6">
+          <Alert variant="error" title="Não foi possível carregar" message={error} />
+        </div>
+      )}
+      <div className="divide-y divide-gray-100 border-t border-gray-100 dark:divide-gray-800 dark:border-gray-800">
+        {itens === null && !error
+          ? Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="flex items-center gap-4 px-5 py-4 sm:px-6">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="ml-auto h-11 w-48 rounded-lg" />
+              </div>
+            ))
+          : itens?.map((item) => (
+              <PeriodicidadeLinha key={`${item.id}:${item.updatedAt}`} item={item} onSaved={load} />
+            ))}
+      </div>
+    </div>
+  );
+}
+
+function PeriodicidadeLinha({ item, onSaved }: { item: Periodicidade; onSaved: () => Promise<void> }) {
+  const toast = useToast();
+  const [desconto, setDesconto] = useState(String(item.descontoPercentual));
+  const [saving, setSaving] = useState(false);
+
+  const valor = Number(desconto);
+  const valido = desconto !== "" && Number.isInteger(valor) && valor >= 0 && valor <= 90;
+
+  async function envia(dados: { descontoPercentual?: number; disponivel?: boolean }, sucesso: string) {
+    setSaving(true);
+    try {
+      const body = await (
+        await backendFetch(`/periodicidades/${item.id}`, { method: "PUT", body: JSON.stringify(dados) })
+      ).json();
+      if (body?.status === 200) {
+        toast.success(sucesso);
+        await onSaved();
+      } else {
+        toast.error(body?.message ?? "Não foi possível salvar.");
+      }
+    } catch {
+      toast.error("Erro de conexão com o servidor.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valido) void envia({ descontoPercentual: valor }, `Desconto da periodicidade ${item.nome.toLowerCase()} atualizado.`);
+      }}
+      className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:px-6"
+    >
+      <div className="min-w-0 flex-1">
+        <Switch
+          label={item.nome}
+          description={`${item.meses} ${item.meses === 1 ? "mês" : "meses"} · ${item.disponivel ? "à venda" : "fora da venda"}`}
+          checked={item.disponivel}
+          disabled={saving}
+          onChange={(disponivel) =>
+            void envia(
+              { disponivel },
+              disponivel ? `${item.nome} liberada para compra.` : `${item.nome} retirada da compra.`,
+            )
+          }
+        />
+      </div>
+      <div className="flex items-center gap-3">
+        <Label htmlFor={`desconto-${item.id}`} className="mb-0 whitespace-nowrap">
+          Desconto (%)
+        </Label>
+        <Input
+          id={`desconto-${item.id}`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={90}
+          step={1}
+          value={desconto}
+          onChange={(e) => setDesconto(e.target.value)}
+          error={!valido}
+          className="w-24"
+        />
+        <Button size="sm" type="submit" disabled={saving || !valido || valor === item.descontoPercentual}>
+          Salvar
         </Button>
       </div>
     </form>
