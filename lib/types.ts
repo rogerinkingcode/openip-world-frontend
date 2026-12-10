@@ -22,8 +22,10 @@ export interface ManagedUser {
   role: string;
   isBlocked: boolean;
   createdAt: string;
-  // Quantidade de tokens de API da conta.
+  // Quantidade de tokens da conta: total, de API e credenciais do MCP.
   tokens: number;
+  tokensApi: number;
+  tokensMcp: number;
   plano: { id: string; nome: string };
 }
 
@@ -50,12 +52,17 @@ export interface UsersPage {
 // read: só endpoints de leitura. write: leitura e escrita (apenas admin emite).
 export type TokenScope = "read" | "write";
 
+// api: sistemas do cliente. mcp: app desktop do MCP, uma credencial por
+// funcionário. Por baixo é o mesmo par de chaves.
+export type TokenTipo = "api" | "mcp";
+
 // Token de API (GET /authorizations). O backend não devolve segredos: só o final
 // do refresh token vigente, para o dono identificar qual é.
 export interface AuthorizationToken {
   id: string;
   name: string | null;
   scope: TokenScope;
+  tipo: TokenTipo;
   refreshTokenHint: string;
   accessExpiresAt: string;
   // Prazo para renovar; cada renovação o estende.

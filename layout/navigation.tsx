@@ -31,6 +31,11 @@ export const navItems: NavItem[] = [
     name: "Tokens da API",
     path: "/tokens",
   },
+  {
+    icon: <UsersIcon />,
+    name: "Credenciais do MCP",
+    path: "/mcp",
+  },
 ];
 
 // Seção visível só para admin. Esconder aqui é só conforto: quem garante o acesso
@@ -102,6 +107,12 @@ export const searchItems: SearchItem[] = [
     description: "Criar e consultar tokens de acesso",
     path: "/tokens",
     icon: <PlugInIcon />,
+  },
+  {
+    name: "Credenciais do MCP",
+    description: "Chaves do app desktop do MCP, uma por funcionário",
+    path: "/mcp",
+    icon: <UsersIcon />,
   },
   {
     name: "Atualizações",

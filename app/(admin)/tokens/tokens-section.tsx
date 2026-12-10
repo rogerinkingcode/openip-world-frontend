@@ -16,6 +16,7 @@ import type {
   AuthorizationToken,
   CreatedAuthorization,
   TokenScope,
+  TokenTipo,
 } from "@/lib/types";
 import TokensTable, { TokensTableSkeleton } from "./tokens-table";
 
@@ -37,6 +38,43 @@ const SCOPE_OPTIONS: {
   },
 ];
 
+// O que muda entre as duas telas. Por baixo é o mesmo par de chaves (access +
+// refresh), com a mesma renovação e revogação; o tipo só separa as listas.
+const TEXTOS: Record<
+  TokenTipo,
+  {
+    titulo: string;
+    descricao: string;
+    botaoCriar: string;
+    vazio: string;
+    erroLista: string;
+    // Como o item é chamado nas frases ("O token X…", "A credencial X…").
+    artigo: string;
+    substantivo: string;
+  }
+> = {
+  api: {
+    titulo: "Tokens da API",
+    descricao:
+      "Os sistemas enviam o access token no header Authorization: Bearer. Ele tem validade curta e é renovado com o refresh token, e cada renovação estende o prazo.",
+    botaoCriar: "Criar token",
+    vazio: "Nenhum token ainda. Crie o primeiro acima.",
+    erroLista: "Não foi possível listar os tokens",
+    artigo: "O",
+    substantivo: "token",
+  },
+  mcp: {
+    titulo: "Credenciais do MCP",
+    descricao:
+      "Chaves para o app desktop do MCP. Crie uma para cada funcionário, com o nome dele, e cole no app do computador dele. Revogar corta o acesso daquele funcionário na hora, sem afetar os outros.",
+    botaoCriar: "Nova credencial",
+    vazio: "Nenhuma credencial ainda. Crie uma para cada funcionário que vai usar o MCP.",
+    erroLista: "Não foi possível listar as credenciais",
+    artigo: "A",
+    substantivo: "credencial",
+  },
+};
+
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString("pt-BR", {
     day: "2-digit",
@@ -49,9 +87,11 @@ function formatDateTime(value: string) {
 
 // Card com título e ação, usado pela seção real e pelo skeleton.
 function TokensSectionFrame({
+  tipo,
   action,
   children,
 }: {
+  tipo: TokenTipo;
   action: ReactNode;
   children: ReactNode;
 }) {
@@ -62,12 +102,10 @@ function TokensSectionFrame({
       <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Tokens da API
+            {TEXTOS[tipo].titulo}
           </h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Os sistemas enviam o access token no header Authorization: Bearer.
-            Ele tem validade curta e é renovado com o refresh token, e cada
-            renovação estende o prazo.
+            {TEXTOS[tipo].descricao}
           </p>
         </div>
         <div className="shrink-0">{action}</div>
@@ -77,15 +115,16 @@ function TokensSectionFrame({
   );
 }
 
-export function TokensSectionSkeleton() {
+export function TokensSectionSkeleton({ tipo = "api" }: { tipo?: TokenTipo }) {
   return (
-    <TokensSectionFrame action={<Skeleton className="h-11 w-[134px] rounded-lg" />}>
-      <TokensTableSkeleton />
+    <TokensSectionFrame tipo={tipo} action={<Skeleton className="h-11 w-[134px] rounded-lg" />}>
+      <TokensTableSkeleton tipo={tipo} />
     </TokensSectionFrame>
   );
 }
 
-export default function TokensSection() {
+export default function TokensSection({ tipo = "api" }: { tipo?: TokenTipo }) {
+  const textos = TEXTOS[tipo];
   const [tokens, setTokens] = useState<AuthorizationToken[]>([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -97,7 +136,7 @@ export default function TokensSection() {
 
   const loadTokens = useCallback(async () => {
     try {
-      const res = await backendFetch("/authorizations");
+      const res = await backendFetch(`/authorizations?tipo=${tipo}`);
       const data = await res.json();
 
       // Sucesso é sempre um array; erro vem como objeto com "status".
@@ -105,14 +144,14 @@ export default function TokensSection() {
         setTokens(data);
         setListError(null);
       } else {
-        setListError(data?.message ?? "Não foi possível listar os tokens.");
+        setListError(data?.message ?? `${textos.erroLista}.`);
       }
     } catch {
       setListError("Erro de conexão com o servidor.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tipo, textos]);
 
   useEffect(() => {
     // O fetch é assíncrono, então nenhum setState acontece durante o efeito.
@@ -124,13 +163,14 @@ export default function TokensSection() {
 
   return (
     <TokensSectionFrame
+      tipo={tipo}
       action={
         <Button
           size="sm"
           startIcon={<PlusIcon className="size-4" />}
           onClick={() => setOpen(true)}
         >
-          Criar token
+          {textos.botaoCriar}
         </Button>
       }
     >
@@ -138,7 +178,7 @@ export default function TokensSection() {
         <div className="px-5 pb-5 sm:px-6">
           <Alert
             variant="error"
-            title="Não foi possível listar os tokens"
+            title={textos.erroLista}
             message={listError}
           />
         </div>
@@ -148,6 +188,7 @@ export default function TokensSection() {
         <TokensTableSkeleton />
       ) : tokens.length > 0 ? (
         <TokensTable
+          tipo={tipo}
           tokens={tokens}
           onRevoke={(token) => setPendingAction({ action: "revoke", token })}
           onDelete={(token) => setPendingAction({ action: "delete", token })}
@@ -156,7 +197,7 @@ export default function TokensSection() {
         !listError && (
           <div className="px-5 py-10 text-center border-t border-gray-100 dark:border-gray-800 sm:px-6">
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Nenhum token ainda. Crie o primeiro acima.
+              {textos.vazio}
             </p>
           </div>
         )
@@ -165,11 +206,13 @@ export default function TokensSection() {
       {/* Sempre montados: o <dialog> precisa continuar no DOM durante a animação
           de saída. Fechado, ele é `display: none` e não renderiza nada. */}
       <CreateTokenDialog
+        tipo={tipo}
         open={open}
         onClose={() => setOpen(false)}
         onCreated={loadTokens}
       />
       <TokenActionDialog
+        tipo={tipo}
         pending={pendingAction}
         onClose={() => setPendingAction(null)}
         onDone={loadTokens}
@@ -179,17 +222,21 @@ export default function TokensSection() {
 }
 
 function CreateTokenDialog({
+  tipo,
   open,
   onClose,
   onCreated,
 }: {
+  tipo: TokenTipo;
   open: boolean;
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
   const { user } = useUser();
-  // Só admin escolhe escopo; o backend recusa write para os demais de qualquer jeito.
-  const isAdmin = user?.role === "admin";
+  const isMcp = tipo === "mcp";
+  // Só admin escolhe escopo, e só em token de API: o MCP é sempre leitura. O
+  // backend recusa write nos outros casos de qualquer jeito.
+  const escolheEscopo = user?.role === "admin" && !isMcp;
 
   const inputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
@@ -222,6 +269,13 @@ function CreateTokenDialog({
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    // Uma credencial por funcionário: sem o nome, ninguém sabe de quem ela é na
+    // hora de revogar (o backend também exige).
+    if (isMcp && !name.trim()) {
+      setError("Informe o nome do funcionário.");
+      inputRef.current?.focus();
+      return;
+    }
     setCreating(true);
     setError(null);
 
@@ -230,7 +284,8 @@ function CreateTokenDialog({
         method: "POST",
         body: JSON.stringify({
           name: name.trim() || null,
-          ...(isAdmin ? { scope } : {}),
+          tipo,
+          ...(escolheEscopo ? { scope } : {}),
         }),
       });
       const data = await res.json();
@@ -239,7 +294,7 @@ function CreateTokenDialog({
         setCreated(data as CreatedAuthorization);
         await onCreated();
       } else {
-        setError(data.message ?? "Não foi possível criar o token.");
+        setError(data.message ?? `Não foi possível criar ${isMcp ? "a credencial" : "o token"}.`);
       }
     } catch {
       setError("Erro de conexão com o servidor.");
@@ -255,14 +310,16 @@ function CreateTokenDialog({
         <>
           <div className="mb-2 flex flex-wrap items-center gap-3 pr-12">
             <h4 className="text-2xl font-semibold text-gray-800 dark:text-white/90">
-              Token criado
+              {isMcp ? "Credencial criada" : "Token criado"}
             </h4>
             <Badge size="sm" color={created.scope === "write" ? "warning" : "light"}>
               {created.scope === "write" ? "Leitura e escrita" : "Somente leitura"}
             </Badge>
           </div>
           <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
-            Guarde os valores abaixo em um lugar seguro.
+            {isMcp
+              ? "Cole os valores abaixo no app do MCP, no computador deste funcionário."
+              : "Guarde os valores abaixo em um lugar seguro."}
           </p>
 
           <Alert
@@ -275,14 +332,32 @@ function CreateTokenDialog({
             <SecretRow
               label="Access token"
               value={created.access_token}
-              hint={`Envie no header Authorization: Bearer. Vale até ${formatDateTime(created.expires_at)}.`}
+              hint={
+                isMcp
+                  ? `Vale até ${formatDateTime(created.expires_at)}; depois o app renova sozinho.`
+                  : `Envie no header Authorization: Bearer. Vale até ${formatDateTime(created.expires_at)}.`
+              }
             />
             <SecretRow
               label="Refresh token"
               value={created.refresh_token}
-              hint={`Gera um novo par em POST /refresh-token. Renove antes de ${formatDateTime(created.refresh_expires_at)}; cada renovação estende o prazo.`}
+              hint={
+                isMcp
+                  ? `O app usa este valor para renovar o acesso e guarda o novo a cada renovação. Sem uso até ${formatDateTime(created.refresh_expires_at)}, a credencial expira.`
+                  : `Gera um novo par em POST /refresh-token. Renove antes de ${formatDateTime(created.refresh_expires_at)}; cada renovação estende o prazo.`
+              }
             />
           </div>
+
+          {isMcp && (
+            <div className="mt-6">
+              <Alert
+                variant="info"
+                title="Um computador por credencial"
+                message="Não use esta credencial em mais de um computador. A cada renovação a chave antiga deixa de valer; se outro computador apresentar a chave antiga, a credencial é revogada por segurança. Para outro computador ou funcionário, crie uma credencial nova."
+              />
+            </div>
+          )}
 
           <div className="flex items-center gap-3 mt-8 lg:justify-end">
             <Button size="sm" onClick={onClose}>
@@ -293,25 +368,36 @@ function CreateTokenDialog({
       ) : (
         <form onSubmit={handleCreate}>
           <h4 className="mb-2 pr-12 text-2xl font-semibold text-gray-800 dark:text-white/90">
-            Criar token da API
+            {isMcp ? "Nova credencial do MCP" : "Criar token da API"}
           </h4>
           <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-            Dê um nome para reconhecer onde ele é usado. O nome é opcional.
+            {isMcp
+              ? "Gera a chave de acesso do app do MCP para um funcionário. O nome identifica de quem é a credencial, para você poder revogá-la depois."
+              : "Dê um nome para reconhecer onde ele é usado. O nome é opcional."}
           </p>
 
           <div>
-            <Label htmlFor="token-name">Nome</Label>
+            <Label htmlFor="token-name">
+              {isMcp ? (
+                <>
+                  Nome do funcionário <span className="text-error-500">*</span>
+                </>
+              ) : (
+                "Nome"
+              )}
+            </Label>
             <Input
               ref={inputRef}
               id="token-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={80}
-              placeholder="ex.: integração-erp"
+              placeholder={isMcp ? "ex.: Maria Souza" : "ex.: integração-erp"}
+              autoComplete="off"
             />
           </div>
 
-          {isAdmin ? (
+          {escolheEscopo ? (
             <fieldset className="mt-5">
               <legend className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 Escopo
@@ -351,7 +437,9 @@ function CreateTokenDialog({
             </fieldset>
           ) : (
             <p className="mt-4 text-theme-xs text-gray-500 dark:text-gray-400">
-              Seus tokens têm acesso somente de leitura aos dados da API.
+              {isMcp
+                ? "O MCP tem acesso somente de leitura aos dados, e o uso conta no limite do plano da sua conta."
+                : "Seus tokens têm acesso somente de leitura aos dados da API."}
             </p>
           )}
 
@@ -359,7 +447,7 @@ function CreateTokenDialog({
             <div className="mt-5">
               <Alert
                 variant="error"
-                title="Não foi possível criar o token"
+                title={isMcp ? "Não foi possível criar a credencial" : "Não foi possível criar o token"}
                 message={error}
               />
             </div>
@@ -370,7 +458,7 @@ function CreateTokenDialog({
               Cancelar
             </Button>
             <Button size="sm" type="submit" disabled={creating}>
-              {creating ? "Criando..." : "Criar token"}
+              {creating ? "Criando..." : isMcp ? "Criar credencial" : "Criar token"}
             </Button>
           </div>
         </form>
@@ -383,6 +471,8 @@ type TokenAction = "revoke" | "delete";
 
 type PendingTokenAction = { action: TokenAction; token: AuthorizationToken };
 
+// Textos dos tokens de API. Para o MCP, os mesmos com "credencial" no lugar de
+// "token" (acoesDoTipo).
 const TOKEN_ACTIONS: Record<
   TokenAction,
   {
@@ -420,12 +510,32 @@ const TOKEN_ACTIONS: Record<
   },
 };
 
+function acoesDoTipo(tipo: TokenTipo, action: TokenAction) {
+  const config = TOKEN_ACTIONS[action];
+  if (tipo === "api") return config;
+
+  return {
+    ...config,
+    title: action === "revoke" ? "Revogar credencial" : "Excluir credencial",
+    consequence:
+      action === "revoke"
+        ? "deixa de funcionar na hora no app do MCP desse funcionário. As outras credenciais continuam valendo. Não é possível desfazer."
+        : "sai da lista e o registro dela é apagado. Não é possível desfazer.",
+    confirmLabel: action === "revoke" ? "Revogar credencial" : "Excluir credencial",
+    successMessage: action === "revoke" ? "Credencial revogada." : "Credencial excluída.",
+    errorMessage:
+      action === "revoke" ? "Não foi possível revogar a credencial." : "Não foi possível excluir a credencial.",
+  };
+}
+
 // Confirmação das ações destrutivas sobre um token (revogar ou excluir).
 function TokenActionDialog({
+  tipo,
   pending,
   onClose,
   onDone,
 }: {
+  tipo: TokenTipo;
   pending: PendingTokenAction | null;
   onClose: () => void;
   onDone: () => Promise<void>;
@@ -439,7 +549,7 @@ function TokenActionDialog({
     setShown(pending);
   }
 
-  const config = TOKEN_ACTIONS[shown?.action ?? "revoke"];
+  const config = acoesDoTipo(tipo, shown?.action ?? "revoke");
 
   async function handleConfirm() {
     if (!shown) return;
@@ -469,7 +579,7 @@ function TokenActionDialog({
         {config.title}
       </h4>
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        O token{" "}
+        {TEXTOS[tipo].artigo} {TEXTOS[tipo].substantivo}{" "}
         <span className="font-medium text-gray-800 dark:text-white/90">
           {shown?.token.name ?? "Sem nome"}
         </span>{" "}

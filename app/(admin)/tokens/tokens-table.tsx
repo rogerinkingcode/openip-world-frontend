@@ -8,18 +8,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PlugInIcon } from "@/icons";
-import type { AuthorizationToken } from "@/lib/types";
+import { PlugInIcon, UserCircleIcon } from "@/icons";
+import type { AuthorizationToken, TokenTipo } from "@/lib/types";
 
-const COLUMNS = [
-  "Nome",
-  "Escopo",
-  "Refresh token",
-  "Criado em",
-  "Renovação até",
-  "Situação",
-  "Ações",
-];
+// O MCP não tem a coluna de escopo: a credencial é sempre somente leitura.
+const COLUMNS: Record<TokenTipo, string[]> = {
+  api: ["Nome", "Escopo", "Refresh token", "Criado em", "Renovação até", "Situação", "Ações"],
+  mcp: ["Funcionário", "Refresh token", "Criada em", "Renovação até", "Situação", "Ações"],
+};
 
 const HEAD_CELL =
   "px-5 py-3 font-medium text-gray-500 text-start text-theme-xs whitespace-nowrap dark:text-gray-400 sm:px-6";
@@ -62,13 +58,13 @@ function formatDate(value: string) {
 }
 
 // Cabeçalho compartilhado entre a tabela real e o skeleton.
-function TokensTableFrame({ children }: { children: ReactNode }) {
+function TokensTableFrame({ tipo, children }: { tipo: TokenTipo; children: ReactNode }) {
   return (
     <div className="max-w-full overflow-x-auto custom-scrollbar">
       <Table className="min-w-[880px]">
         <TableHeader className="border-y border-gray-100 dark:border-gray-800">
           <TableRow>
-            {COLUMNS.map((column) => (
+            {COLUMNS[tipo].map((column) => (
               <TableCell key={column} isHeader className={HEAD_CELL}>
                 {column}
               </TableCell>
@@ -84,16 +80,18 @@ function TokensTableFrame({ children }: { children: ReactNode }) {
 }
 
 export default function TokensTable({
+  tipo,
   tokens,
   onRevoke,
   onDelete,
 }: {
+  tipo: TokenTipo;
   tokens: AuthorizationToken[];
   onRevoke: (token: AuthorizationToken) => void;
   onDelete: (token: AuthorizationToken) => void;
 }) {
   return (
-    <TokensTableFrame>
+    <TokensTableFrame tipo={tipo}>
       {tokens.map((token) => {
         const status = getStatus(token);
         const badge = STATUS_BADGE[status];
@@ -103,24 +101,26 @@ export default function TokensTable({
             <TableCell className={CELL}>
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
-                  <PlugInIcon className="size-5" />
+                  {tipo === "mcp" ? <UserCircleIcon className="size-5" /> : <PlugInIcon className="size-5" />}
                 </span>
                 <span className="block font-medium text-gray-800 text-theme-sm dark:text-white/90">
                   {token.name ?? "Sem nome"}
                 </span>
               </div>
             </TableCell>
-            <TableCell className={CELL}>
-              {token.scope === "write" ? (
-                <Badge size="sm" color="warning">
-                  Leitura e escrita
-                </Badge>
-              ) : (
-                <Badge size="sm" color="light">
-                  Somente leitura
-                </Badge>
-              )}
-            </TableCell>
+            {tipo === "api" && (
+              <TableCell className={CELL}>
+                {token.scope === "write" ? (
+                  <Badge size="sm" color="warning">
+                    Leitura e escrita
+                  </Badge>
+                ) : (
+                  <Badge size="sm" color="light">
+                    Somente leitura
+                  </Badge>
+                )}
+              </TableCell>
+            )}
             <TableCell
               className={`${CELL} font-mono text-theme-xs text-gray-500 dark:text-gray-400`}
             >
@@ -167,9 +167,9 @@ export default function TokensTable({
   );
 }
 
-export function TokensTableSkeleton({ rows = 3 }: { rows?: number }) {
+export function TokensTableSkeleton({ rows = 3, tipo = "api" }: { rows?: number; tipo?: TokenTipo }) {
   return (
-    <TokensTableFrame>
+    <TokensTableFrame tipo={tipo}>
       {Array.from({ length: rows }, (_, i) => (
         <TableRow key={i}>
           <TableCell className={CELL}>
@@ -180,9 +180,11 @@ export function TokensTableSkeleton({ rows = 3 }: { rows?: number }) {
               </div>
             </div>
           </TableCell>
-          <TableCell className={CELL}>
-            <Skeleton className="h-[22px] w-28 rounded-full" />
-          </TableCell>
+          {tipo === "api" && (
+            <TableCell className={CELL}>
+              <Skeleton className="h-[22px] w-28 rounded-full" />
+            </TableCell>
+          )}
           <TableCell className={CELL}>
             <Skeleton className="h-3 w-12" />
           </TableCell>
