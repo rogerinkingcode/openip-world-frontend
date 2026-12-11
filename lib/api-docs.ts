@@ -69,6 +69,18 @@ export const ERROS_COMUNS: Resposta[] = [
   "message": "The access token is expired"
 }`,
   },
+  // Conta sem plano em dia (backend: auth/Authentication.ts). O painel segue
+  // aberto para o cliente pagar; só os tokens param.
+  {
+    status: 402,
+    quando:
+      "A conta não tem plano ativo: o período pago terminou ou o plano nunca foi contratado. Contrate ou renove o plano na página Pagamento do painel; o acesso volta na hora, sem trocar os tokens.",
+    corpo: `{
+  "status": 402,
+  "error": "payment_required",
+  "message": "This account has no active plan. Purchase or renew a plan in the panel to resume access."
+}`,
+  },
   // Limites do plano da conta (backend: auth/limitesDoPlano.ts). Toda resposta
   // traz X-RateLimit-Limit, X-RateLimit-Remaining e X-RateLimit-Reset.
   {

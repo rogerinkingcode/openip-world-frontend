@@ -11,7 +11,27 @@ import {
 } from "@/components/ui/table";
 import type { ManagedUser } from "@/lib/types";
 
-const COLUMNS = ["Usuário", "Perfil", "Plano", "Situação", "Tokens", "Criado em", "Ações"];
+const COLUMNS = ["Usuário", "Perfil", "Plano", "Situação", "Pagamento", "Tokens", "Criado em", "Ações"];
+
+// Mesma regra do middleware da API: admin nunca é conferido; cliente precisa
+// de acessoAte no futuro.
+function Pagamento({ user }: { user: ManagedUser }) {
+  if (user.role === "admin") {
+    return <span className="text-theme-sm text-gray-400 dark:text-gray-500">Isento</span>;
+  }
+  if (user.acessoAte && new Date(user.acessoAte) > new Date()) {
+    return (
+      <Badge size="sm" color="success">
+        Até {new Date(user.acessoAte).toLocaleDateString("pt-BR")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge size="sm" color="warning">
+      Pendente
+    </Badge>
+  );
+}
 
 const HEAD_CELL =
   "px-5 py-3 font-medium text-gray-500 text-start text-theme-xs whitespace-nowrap dark:text-gray-400 sm:px-6";
@@ -50,11 +70,13 @@ export default function UsersTable({
   currentUserId,
   onEdit,
   onDelete,
+  onCortesia,
 }: {
   users: ManagedUser[];
   currentUserId: string;
   onEdit: (user: ManagedUser) => void;
   onDelete: (user: ManagedUser) => void;
+  onCortesia: (user: ManagedUser) => void;
 }) {
   return (
     <UsersTableFrame>
@@ -95,6 +117,9 @@ export default function UsersTable({
                 {user.isBlocked ? "Bloqueado" : "Ativo"}
               </Badge>
             </TableCell>
+            <TableCell className={CELL}>
+              <Pagamento user={user} />
+            </TableCell>
             <TableCell className={MUTED_CELL}>
               {user.tokensApi} API · {user.tokensMcp} MCP
             </TableCell>
@@ -110,6 +135,15 @@ export default function UsersTable({
                 >
                   Editar
                 </button>
+                {user.role !== "admin" && (
+                  <button
+                    type="button"
+                    onClick={() => onCortesia(user)}
+                    className={ACTION_BUTTON}
+                  >
+                    Liberar acesso
+                  </button>
+                )}
                 {/* A própria conta não se exclui (a API também recusa). */}
                 {!isSelf && (
                   <button
@@ -155,6 +189,9 @@ export function UsersTableSkeleton({ rows = 5 }: { rows?: number }) {
           </TableCell>
           <TableCell className={CELL}>
             <Skeleton className="h-[22px] w-16 rounded-full" />
+          </TableCell>
+          <TableCell className={CELL}>
+            <Skeleton className="h-[22px] w-24 rounded-full" />
           </TableCell>
           <TableCell className={CELL}>
             <Skeleton className="h-3.5 w-24" />

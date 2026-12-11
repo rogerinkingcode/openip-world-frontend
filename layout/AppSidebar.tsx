@@ -222,7 +222,7 @@ export default function AppSidebar() {
       <div
         className={`py-8 flex ${isCollapsed ? "lg:justify-center" : "justify-start"}`}
       >
-        <Link href="/profile" onClick={closeMobileSidebar}>
+        <Link href="/dashboard" onClick={closeMobileSidebar}>
           <Logo iconOnly={!showText} />
         </Link>
       </div>

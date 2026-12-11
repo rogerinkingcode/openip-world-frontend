@@ -1,38 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
-import { useUser } from "@/context/UserContext";
 import { BASE_URL, SECOES, type Endpoint, type Resposta, type SecaoDocs } from "@/lib/api-docs";
 import { COR_TOKEN, destacar } from "@/lib/destaque-codigo";
 
 /**
- * Página de referência da API para os clientes.
- *
- * É só de admin: esconder no menu é conforto, e aqui a verificação é explícita
- * porque esta página não chama a API — sem uma chamada que o servidor recuse,
- * nada barraria quem digitasse a URL.
+ * Página de referência da API para os clientes. Aberta a todo login: o conteúdo
+ * só descreve os endpoints que os próprios clientes usam, nada interno.
  */
 export default function ApiDocsView() {
-  const { user, error } = useUser();
-
-  if (!user && !error) {
-    return (
-      <div className="h-64 animate-pulse rounded-2xl bg-gray-100 dark:bg-white/[0.03]" />
-    );
-  }
-
-  if (user?.role !== "admin") {
-    return (
-      <Alert
-        variant="error"
-        title="Acesso restrito"
-        message="Esta página é exclusiva para administradores."
-      />
-    );
-  }
-
   return <ApiDocs />;
 }
 

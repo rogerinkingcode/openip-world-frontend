@@ -21,9 +21,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Já logado tentando abrir o /login -> manda para o perfil.
+  // Já logado tentando abrir o /login -> manda para o dashboard.
   if (token && isPublic) {
-    return NextResponse.redirect(new URL("/profile", request.url));
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();

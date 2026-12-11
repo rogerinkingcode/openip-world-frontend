@@ -26,7 +26,10 @@ out=$(npx tsc --noEmit 2>&1); echo "exit=$?"; echo "$out" | head
 ## Estrutura
 
 ```
-app/(admin)/api-docs/     documentação da API para clientes (só admin)
+app/(admin)/api-docs/     documentação da API, aberta a todo login
+app/(admin)/dashboard/    página inicial: plano, situação do pagamento e uso
+app/(admin)/pagamento/    compra pré-paga, cartões (cartao-animado.tsx) e histórico
+lib/cartao.ts             bandeira, máscara, validação e tokenização do cartão
 lib/api-docs.ts           conteúdo da página de documentação
 layout/navigation.tsx     itens do menu (adminItems, searchItems)
 context/UserContext       useUser(), de onde vem o papel do usuário
@@ -58,8 +61,13 @@ esquecer é o painel continuar chamando o endereço antigo sem erro nenhum.
 
 **Páginas de admin verificam o papel no componente, não só no menu.** Esconder o
 item na navegação é conforto. Onde a página não faz chamada à API que o servidor
-possa recusar, a checagem de `user?.role !== "admin"` precisa ser explícita — é o
-caso de `api-docs`, que só lê conteúdo estático.
+possa recusar, a checagem de `user?.role !== "admin"` precisa ser explícita.
+(`api-docs` lê só conteúdo estático, mas é aberta a todos de propósito: só
+documenta o que os clientes usam.)
+
+**O número do cartão nunca sai do navegador.** `lib/cartao.ts` troca o cartão
+por um token (`tokenizaCartao`) e só token, bandeira, 4 últimos dígitos,
+validade e nome vão ao backend. Com um gateway real, só essa função muda.
 
 **O caminho `/admin/queues` precisa ser idêntico em três pontas** (aqui, a API e
 o subsistema): o Bull Board gera as URLs dos próprios assets a partir dele. Está

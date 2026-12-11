@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import {
+  CardIcon,
+  ChartIcon,
   DocsIcon,
   GridIcon,
   PlugInIcon,
@@ -22,6 +24,11 @@ export type NavItem = {
 
 export const navItems: NavItem[] = [
   {
+    icon: <ChartIcon />,
+    name: "Dashboard",
+    path: "/dashboard",
+  },
+  {
     icon: <UserCircleIcon />,
     name: "Perfil",
     path: "/profile",
@@ -35,6 +42,16 @@ export const navItems: NavItem[] = [
     icon: <UsersIcon />,
     name: "Credenciais do MCP",
     path: "/mcp",
+  },
+  {
+    icon: <CardIcon />,
+    name: "Pagamento",
+    path: "/pagamento",
+  },
+  {
+    icon: <DocsIcon />,
+    name: "Documentação da API",
+    path: "/api-docs",
   },
 ];
 
@@ -60,11 +77,6 @@ export const adminItems: NavItem[] = [
     icon: <DocsIcon />,
     name: "PDFs das marcas",
     path: "/marcas",
-  },
-  {
-    icon: <PlugInIcon />,
-    name: "Endpoints da API",
-    path: "/api-docs",
   },
   {
     icon: <UsersIcon />,
@@ -96,6 +108,18 @@ export type SearchItem = {
 // O que a busca do header encontra: as páginas do menu e as seções que valem
 // um atalho direto.
 export const searchItems: SearchItem[] = [
+  {
+    name: "Dashboard",
+    description: "Plano, situação do pagamento e uso da conta",
+    path: "/dashboard",
+    icon: <ChartIcon />,
+  },
+  {
+    name: "Pagamento",
+    description: "Contratar ou renovar plano, cartões e histórico",
+    path: "/pagamento",
+    icon: <CardIcon />,
+  },
   {
     name: "Perfil",
     description: "Dados da sua conta",
@@ -151,16 +175,15 @@ export const searchItems: SearchItem[] = [
   },
   {
     name: "Planos",
-    description: "Limites de uso da API de cada plano",
+    description: "Preço, limites e periodicidades de cada plano",
     path: "/planos",
     icon: <GridIcon />,
     adminOnly: true,
   },
   {
-    name: "Endpoints da API",
-    description: "Referência dos endpoints para os clientes",
+    name: "Documentação da API",
+    description: "Referência dos endpoints da API",
     path: "/api-docs",
-    icon: <PlugInIcon />,
-    adminOnly: true,
+    icon: <DocsIcon />,
   },
 ];
