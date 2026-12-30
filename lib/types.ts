@@ -31,12 +31,61 @@ export interface ManagedUser {
   acessoAte: string | null;
 }
 
+// Cota de requisições do ciclo mensal em andamento. O ciclo conta do dia em que
+// o plano começou, não do mês do calendário.
+export interface CotaDoCiclo {
+  limite: number;
+  // null: contador indisponível no momento.
+  usadas: number | null;
+  cicloInicio: string;
+  renovaEm: string;
+}
+
+// Uso da API por uma conta num dia (GET /users/:id/uso-api), lido do registro de
+// uso da API. Os picos contam só o que foi atendido; as recusadas não rodaram.
+export interface UsoDoDia {
+  dia: string;
+  requisicoes: number;
+  recusadasSimultaneas: number;
+  recusadasMinuto: number;
+  // Recusadas porque a cota do ciclo mensal acabou.
+  recusadasMensal: number;
+  erros: number;
+  picoPorMinuto: number;
+  picoSimultaneas: number;
+}
+
+export interface UsoDaApi {
+  dias: number;
+  // false: a API está sem o registro de uso em arquivo neste ambiente.
+  disponivel: boolean;
+  // Admin não passa pelos limites do plano.
+  isenta: boolean;
+  plano: {
+    nome: string;
+    requisicoesPorMinuto: number;
+    requisicoesPorMes: number;
+    conexoesSimultaneas: number;
+  };
+  // null: admin, ou conta sem plano em dia.
+  cota: CotaDoCiclo | null;
+  uso: Omit<UsoDoDia, "dia"> & {
+    // Recusadas por conexões com a conta longe do limite por minuto.
+    recusadasComFolga: number;
+    conexoesApertadas: boolean;
+    tetoDoPlano: boolean;
+    porDia: UsoDoDia[];
+  };
+}
+
 // Plano de uso da API (GET /planos), só para admin. As conexões simultâneas vêm
 // calculadas pelo backend a partir das requisições por minuto.
 export interface Plano {
   id: string;
   nome: string;
   requisicoesPorMinuto: number;
+  // Cota de requisições por ciclo mensal da conta.
+  requisicoesPorMes: number;
   // Preço de um mês, em centavos.
   precoCentavos: number;
   conexoesSimultaneas: number;
@@ -509,6 +558,7 @@ export interface MinhaConta {
     nome: string;
     servico: string;
     requisicoesPorMinuto: number;
+    requisicoesPorMes: number;
     precoCentavos: number;
   };
   acesso: {
@@ -519,6 +569,8 @@ export interface MinhaConta {
   };
   // null: contador indisponível no momento.
   uso: Record<TipoDeUso, UsoDoTipo> | null;
+  // null: admin, ou conta sem plano em dia.
+  cota: CotaDoCiclo | null;
   minutoReiniciaEm: number;
 }
 
@@ -527,8 +579,16 @@ export interface CatalogoPlano {
   id: string;
   nome: string;
   requisicoesPorMinuto: number;
+  requisicoesPorMes: number;
   precoCentavos: number;
-  precos: { periodicidadeId: string; valorCentavos: number; semDescontoCentavos: number }[];
+  // valorCentavos é o que a compra cobra, já com o crédito da troca de plano
+  // abatido (creditoCentavos, zero quando não há). O valor cheio é a soma dos dois.
+  precos: {
+    periodicidadeId: string;
+    valorCentavos: number;
+    creditoCentavos: number;
+    semDescontoCentavos: number;
+  }[];
 }
 
 export interface Catalogo {
@@ -550,6 +610,8 @@ export interface CartaoSalvo {
 export interface PagamentoFeito {
   id: string;
   valorCentavos: number;
+  // Abatido pelo tempo não usado do plano anterior, na troca para um plano maior.
+  creditoCentavos: number;
   descontoPercentual: number;
   meses: number;
   cartaoBandeira: string;

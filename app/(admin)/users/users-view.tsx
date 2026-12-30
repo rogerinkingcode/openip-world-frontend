@@ -15,6 +15,7 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import CortesiaDialog from "./cortesia-dialog";
 import DeleteUserDialog from "./delete-user-dialog";
 import UserFormDialog from "./user-form-dialog";
+import UsoApiDialog from "./uso-api-dialog";
 import UsersTable, { UsersTableSkeleton } from "./users-table";
 
 const PAGE_SIZE = 10;
@@ -109,6 +110,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
   const [formUser, setFormUser] = useState<ManagedUser | null>(null);
   const [deleting, setDeleting] = useState<ManagedUser | null>(null);
   const [cortesia, setCortesia] = useState<ManagedUser | null>(null);
+  const [uso, setUso] = useState<ManagedUser | null>(null);
 
   const queryKey = useMemo(() => {
     const params = new URLSearchParams({
@@ -255,6 +257,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
             onEdit={(user) => openForm(user)}
             onDelete={setDeleting}
             onCortesia={setCortesia}
+            onUso={setUso}
           />
         </div>
       ) : (
@@ -306,6 +309,7 @@ function UsersManager({ currentUserId }: { currentUserId: string }) {
         onClose={() => setCortesia(null)}
         onSaved={reload}
       />
+      <UsoApiDialog user={uso} onClose={() => setUso(null)} />
     </div>
   );
 }

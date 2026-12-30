@@ -67,12 +67,14 @@ export default function UsersTable({
   onEdit,
   onDelete,
   onCortesia,
+  onUso,
 }: {
   users: ManagedUser[];
   currentUserId: string;
   onEdit: (user: ManagedUser) => void;
   onDelete: (user: ManagedUser) => void;
   onCortesia: (user: ManagedUser) => void;
+  onUso: (user: ManagedUser) => void;
 }) {
   return (
     <UsersTableFrame>
@@ -80,6 +82,7 @@ export default function UsersTable({
         const isSelf = user.id === currentUserId;
         const actions: UserAction[] = [
           { label: "Editar", onSelect: () => onEdit(user) },
+          { label: "Uso da API", onSelect: () => onUso(user) },
         ];
         if (user.role !== "admin") {
           actions.push({ label: "Liberar acesso", onSelect: () => onCortesia(user) });

@@ -11,8 +11,8 @@ export type UserAction = {
 };
 
 const GAP = 4;
-// Altura do menu com três ações, com folga: abaixo disso ele abre para cima.
-const ESPACO_MINIMO = 150;
+// Altura do menu com quatro ações, com folga: abaixo disso ele abre para cima.
+const ESPACO_MINIMO = 190;
 
 const ITEM = "block w-full rounded-lg px-3 py-2 text-left text-theme-sm font-medium";
 const ITEM_NORMAL = `${ITEM} text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300`;

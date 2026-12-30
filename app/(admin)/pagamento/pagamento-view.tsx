@@ -184,9 +184,14 @@ function Contratar({ dados, onMudou }: { dados: Dados; onMudou: () => Promise<vo
 
   function avisoDaTroca() {
     if (!plano || conta.isento || !conta.acesso.ativo || !conta.acesso.validaAte) return null;
-    return plano.id === conta.plano.id
-      ? `Você já tem este plano até ${data(conta.acesso.validaAte)}. O tempo comprado agora é somado ao que falta.`
-      : `Seu plano atual (${conta.plano.nome}) vale até ${data(conta.acesso.validaAte)}. Ao comprar outro plano, ele substitui o atual na hora e a validade conta a partir de hoje.`;
+    if (plano.id === conta.plano.id) {
+      return `Você já tem este plano até ${data(conta.acesso.validaAte)}. O tempo comprado agora é somado ao que falta, e a cota do mês segue o ciclo atual.`;
+    }
+    const troca = `Seu plano atual (${conta.plano.nome}) vale até ${data(conta.acesso.validaAte)}. O plano novo o substitui na hora: a validade e a cota do mês contam a partir de hoje.`;
+    // O crédito só existe na troca para um plano maior (a API decide e manda o valor).
+    return preco && preco.creditoCentavos > 0
+      ? `${troca} O que você ainda não usou do plano atual virou ${reais(preco.creditoCentavos)} de crédito nesta compra.`
+      : `${troca} O tempo que falta no plano atual não é aproveitado.`;
   }
   const aviso = avisoDaTroca();
 
@@ -289,7 +294,8 @@ function Contratar({ dados, onMudou }: { dados: Dados; onMudou: () => Promise<vo
                             )}
                           </span>
                           <span className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">
-                            {p.requisicoesPorMinuto.toLocaleString("pt-BR")} requisições por minuto
+                            {p.requisicoesPorMes.toLocaleString("pt-BR")} requisições por mês ·{" "}
+                            {p.requisicoesPorMinuto.toLocaleString("pt-BR")} por minuto
                           </span>
                           <span className="mt-3 text-lg font-semibold text-gray-800 dark:text-white/90">
                             {reais(p.precoCentavos)}
@@ -297,7 +303,8 @@ function Contratar({ dados, onMudou }: { dados: Dados; onMudou: () => Promise<vo
                           </span>
                           {valor && periodicidade && (periodicidade.meses > 1 || desconto > 0) && (
                             <span className="text-theme-xs text-gray-500 dark:text-gray-400">
-                              {reais(valor.valorCentavos)} no plano {periodicidade.nome.toLowerCase()}
+                              {reais(valor.valorCentavos + valor.creditoCentavos)} no plano{" "}
+                              {periodicidade.nome.toLowerCase()}
                             </span>
                           )}
                         </label>
@@ -440,7 +447,7 @@ function Resumo({
   plano: string | null;
   servico: string | null;
   periodicidade: Catalogo["periodicidades"][number] | null;
-  preco: { valorCentavos: number; semDescontoCentavos: number } | null;
+  preco: { valorCentavos: number; creditoCentavos: number; semDescontoCentavos: number } | null;
   aviso: string | null;
   podeComprar: boolean;
   semCartao: boolean;
@@ -462,10 +469,15 @@ function Resumo({
               <LinhaDoResumo rotulo="Subtotal">{reais(preco.semDescontoCentavos)}</LinhaDoResumo>
               <LinhaDoResumo rotulo={`Desconto (${periodicidade.descontoPercentual}%)`}>
                 <span className="text-success-600 dark:text-success-500">
-                  −{reais(preco.semDescontoCentavos - preco.valorCentavos)}
+                  −{reais(preco.semDescontoCentavos - preco.valorCentavos - preco.creditoCentavos)}
                 </span>
               </LinhaDoResumo>
             </>
+          )}
+          {preco.creditoCentavos > 0 && (
+            <LinhaDoResumo rotulo="Crédito do plano atual">
+              <span className="text-success-600 dark:text-success-500">−{reais(preco.creditoCentavos)}</span>
+            </LinhaDoResumo>
           )}
           <div className="border-t border-gray-200 pt-3 dark:border-gray-800">
             <LinhaDoResumo rotulo="Total" forte>
@@ -643,6 +655,11 @@ function Historico({ itens }: { itens: PagamentoFeito[] }) {
                   </td>
                   <td className="px-5 py-3 text-theme-sm font-medium text-gray-800 dark:text-white/90 sm:px-6">
                     {reais(item.valorCentavos)}
+                    {item.creditoCentavos > 0 && (
+                      <span className="block text-theme-xs font-normal text-gray-500 dark:text-gray-400">
+                        com {reais(item.creditoCentavos)} de crédito
+                      </span>
+                    )}
                   </td>
                   <td className="px-5 py-3 sm:px-6">
                     <span title={item.motivoRecusa ?? undefined}>
