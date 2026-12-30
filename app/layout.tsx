@@ -4,6 +4,9 @@ import "./globals.css";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { ToastProvider } from "@/context/ToastContext";
+import appleIcon from "@/public/images/logo/apple-icon.png";
+import simbolo from "@/public/images/logo/simbolo.png";
+import simboloClaro from "@/public/images/logo/simbolo-claro.png";
 
 const outfit = Outfit({
   variable: "--font-outfit-next",
@@ -16,6 +19,15 @@ export const metadata: Metadata = {
     template: "%s | OpenIP World",
   },
   description: "API global conectada às bases públicas do INPI e do TMView",
+  // Importados pelo mesmo motivo do Logo.tsx. O public/favicon.ico atende quem pede
+  // /favicon.ico direto.
+  icons: {
+    icon: [
+      { url: simbolo.src, type: "image/png", media: "(prefers-color-scheme: light)" },
+      { url: simboloClaro.src, type: "image/png", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: appleIcon.src,
+  },
 };
 
 // Roda durante o parse do HTML, antes da primeira pintura: sem ele quem escolheu
