@@ -10,6 +10,9 @@ const TONS = {
 } as const;
 
 const LARGURA_DICA = 288;
+// Espaço que o motivo mais longo (255 caracteres) ocupa, com folga. Com menos do
+// que isto acima do ícone, a dica abre para baixo em vez de sair da tela.
+const ALTURA_RESERVADA = 170;
 
 /**
  * Ícone de atenção pequeno ao lado de um selo. O motivo aparece numa dica
@@ -27,13 +30,18 @@ export default function AvisoIcone({
   tom?: keyof typeof TONS;
   rotulo?: string;
 }) {
-  const [posicao, setPosicao] = useState<{ top: number; left: number } | null>(null);
+  const [posicao, setPosicao] = useState<{ top: number; left: number; abaixo: boolean } | null>(null);
 
   function mostra(elemento: HTMLElement) {
     const caixa = elemento.getBoundingClientRect();
+    // getBoundingClientRect e innerWidth vêm em px de tela, mas top/left da dica
+    // são multiplicados pelo zoom do <html>; dividir mantém a dica colada no ícone.
+    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const centro = (caixa.left + caixa.width / 2) / zoom;
     // Centralizada sobre o ícone, sem sair da tela pelos lados.
-    const left = Math.min(Math.max(8, caixa.left + caixa.width / 2 - LARGURA_DICA / 2), window.innerWidth - LARGURA_DICA - 8);
-    setPosicao({ top: caixa.top - 8, left });
+    const left = Math.min(Math.max(8, centro - LARGURA_DICA / 2), window.innerWidth / zoom - LARGURA_DICA - 8);
+    const abaixo = caixa.top / zoom < ALTURA_RESERVADA;
+    setPosicao({ top: abaixo ? caixa.bottom / zoom + 8 : caixa.top / zoom - 8, left, abaixo });
   }
 
   return (
@@ -55,7 +63,7 @@ export default function AvisoIcone({
           <div
             role="tooltip"
             style={{ top: posicao.top, left: posicao.left, width: LARGURA_DICA }}
-            className="pointer-events-none fixed z-99999 -translate-y-full rounded-lg bg-gray-900 px-3 py-2 text-theme-xs leading-snug text-white shadow-theme-lg dark:bg-gray-800"
+            className={`pointer-events-none fixed z-99999 break-words rounded-lg bg-gray-900 px-3 py-2 text-theme-xs leading-snug text-white shadow-theme-lg dark:bg-gray-800 ${posicao.abaixo ? "" : "-translate-y-full"}`}
           >
             {children}
           </div>,

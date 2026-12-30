@@ -16,6 +16,7 @@ import {
   type UpdatesSummary,
   formatStatusDetail,
 } from "@/lib/updates";
+import AvisoIcone from "../rpi/aviso-icone";
 
 const COLUMNS = [
   "Tabela",
@@ -232,25 +233,26 @@ function Row({ row }: { row: UpdateRecord }) {
             Atualizado
           </Badge>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1.5">
             <Badge
               size="sm"
               color="warning"
               title={
-                formatStatusDetail(row.status_detail) ??
-                "Ainda vamos atualizar nas próximas 24 horas"
+                row.status_detail
+                  ? undefined
+                  : "Ainda vamos atualizar nas próximas 24 horas"
               }
             >
               Aguardando
             </Badge>
             {/* O motivo só existe quando o subsistema soube dizer por que
-                recusou (arquivo incompleto, tabela sem mapeamento, falha na
-                carga). Sem ele, a linha ficava "Aguardando" sem explicação e a
-                causa vivia só no log do container. */}
+                recusou (freio da carga, arquivo incompleto, falha na carga).
+                Fica na dica flutuante: é uma frase longa, e escrita na célula
+                ela invadia as colunas vizinhas. */}
             {row.status_detail && (
-              <span className="max-w-[220px] text-theme-xs leading-tight text-warning-700 dark:text-warning-400">
+              <AvisoIcone rotulo="Por que está aguardando">
                 {formatStatusDetail(row.status_detail)}
-              </span>
+              </AvisoIcone>
             )}
           </div>
         )}
