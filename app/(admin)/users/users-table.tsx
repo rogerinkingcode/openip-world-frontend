@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { ManagedUser } from "@/lib/types";
+import UserActionsMenu, { type UserAction } from "./user-actions-menu";
 
 const COLUMNS = ["Usuário", "Perfil", "Plano", "Situação", "Pagamento", "Tokens", "Criado em", "Ações"];
 
@@ -37,11 +38,6 @@ const HEAD_CELL =
   "px-5 py-3 font-medium text-gray-500 text-start text-theme-xs whitespace-nowrap dark:text-gray-400 sm:px-6";
 const CELL = "px-5 py-4 text-start whitespace-nowrap sm:px-6";
 const MUTED_CELL = `${CELL} text-theme-sm text-gray-500 dark:text-gray-400`;
-
-const ACTION_BUTTON =
-  "inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-theme-xs font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200";
-const DANGER_BUTTON =
-  "inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-theme-xs font-medium text-error-600 shadow-theme-xs hover:bg-error-50 dark:border-gray-700 dark:bg-gray-800 dark:text-error-500 dark:hover:bg-error-500/15";
 
 // Cabeçalho compartilhado entre a tabela real e o skeleton.
 function UsersTableFrame({ children }: { children: ReactNode }) {
@@ -82,6 +78,16 @@ export default function UsersTable({
     <UsersTableFrame>
       {users.map((user) => {
         const isSelf = user.id === currentUserId;
+        const actions: UserAction[] = [
+          { label: "Editar", onSelect: () => onEdit(user) },
+        ];
+        if (user.role !== "admin") {
+          actions.push({ label: "Liberar acesso", onSelect: () => onCortesia(user) });
+        }
+        // A própria conta não se exclui (a API também recusa).
+        if (!isSelf) {
+          actions.push({ label: "Excluir", onSelect: () => onDelete(user), danger: true });
+        }
 
         return (
           <TableRow key={user.id}>
@@ -127,34 +133,10 @@ export default function UsersTable({
               {new Date(user.createdAt).toLocaleDateString("pt-BR")}
             </TableCell>
             <TableCell className={CELL}>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onEdit(user)}
-                  className={ACTION_BUTTON}
-                >
-                  Editar
-                </button>
-                {user.role !== "admin" && (
-                  <button
-                    type="button"
-                    onClick={() => onCortesia(user)}
-                    className={ACTION_BUTTON}
-                  >
-                    Liberar acesso
-                  </button>
-                )}
-                {/* A própria conta não se exclui (a API também recusa). */}
-                {!isSelf && (
-                  <button
-                    type="button"
-                    onClick={() => onDelete(user)}
-                    className={DANGER_BUTTON}
-                  >
-                    Excluir
-                  </button>
-                )}
-              </div>
+              <UserActionsMenu
+                label={`Ações de ${user.firstName} ${user.lastName}`}
+                actions={actions}
+              />
             </TableCell>
           </TableRow>
         );
@@ -200,10 +182,7 @@ export function UsersTableSkeleton({ rows = 5 }: { rows?: number }) {
             <Skeleton className="h-3.5 w-20" />
           </TableCell>
           <TableCell className={CELL}>
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-9 w-[62px] rounded-lg" />
-              <Skeleton className="h-9 w-[66px] rounded-lg" />
-            </div>
+            <Skeleton className="h-9 w-9 rounded-lg" />
           </TableCell>
         </TableRow>
       ))}
