@@ -13,6 +13,7 @@ import { backendFetch } from "@/lib/api";
 import { centavosDe, reais, textoDeCentavos } from "@/lib/dinheiro";
 import {
   conexoesDoPlano,
+  MAX_REQUISICOES_POR_MES,
   MAX_REQUISICOES_POR_MINUTO,
   MIN_REQUISICOES_POR_MINUTO,
 } from "@/lib/planos";
@@ -149,6 +150,7 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
   const toast = useToast();
   const [nome, setNome] = useState(plano.nome);
   const [requisicoes, setRequisicoes] = useState(String(plano.requisicoesPorMinuto));
+  const [porMes, setPorMes] = useState(String(plano.requisicoesPorMes));
   const [preco, setPreco] = useState(textoDeCentavos(plano.precoCentavos));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,11 +160,14 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
     Number.isInteger(valor) &&
     valor >= MIN_REQUISICOES_POR_MINUTO &&
     valor <= MAX_REQUISICOES_POR_MINUTO;
+  const valorPorMes = Number(porMes);
+  const porMesValido = Number.isInteger(valorPorMes) && valorPorMes >= 1 && valorPorMes <= MAX_REQUISICOES_POR_MES;
   const precoCentavos = centavosDe(preco);
   const precoValido = precoCentavos !== null && precoCentavos >= 1;
   const alterado =
     nome.trim() !== plano.nome ||
     valor !== plano.requisicoesPorMinuto ||
+    valorPorMes !== plano.requisicoesPorMes ||
     precoCentavos !== plano.precoCentavos;
 
   async function salvar(e: React.FormEvent) {
@@ -177,6 +182,10 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
       );
       return;
     }
+    if (!porMesValido) {
+      setError("As requisições por mês devem ser um número inteiro maior que zero.");
+      return;
+    }
     if (!precoValido) {
       setError("Informe o preço mensal em reais, por exemplo 99,90.");
       return;
@@ -187,7 +196,12 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
     try {
       const res = await backendFetch(`/planos/${plano.id}`, {
         method: "PUT",
-        body: JSON.stringify({ nome: nome.trim(), requisicoesPorMinuto: valor, precoCentavos }),
+        body: JSON.stringify({
+          nome: nome.trim(),
+          requisicoesPorMinuto: valor,
+          requisicoesPorMes: valorPorMes,
+          precoCentavos,
+        }),
       });
       const body = await res.json();
       if (body?.status === 200) {
@@ -251,6 +265,21 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
             value={requisicoes}
             onChange={(e) => setRequisicoes(e.target.value)}
             error={!valido}
+          />
+        </div>
+        <div>
+          <Label htmlFor={`plano-por-mes-${plano.id}`}>Requisições por mês</Label>
+          <Input
+            id={`plano-por-mes-${plano.id}`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_REQUISICOES_POR_MES}
+            step={1}
+            value={porMes}
+            onChange={(e) => setPorMes(e.target.value)}
+            error={!porMesValido}
+            hint="Cota de cada ciclo mensal da conta. Acabou, o cliente sobe de plano ou espera o ciclo virar."
           />
         </div>
       </div>

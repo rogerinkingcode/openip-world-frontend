@@ -9,7 +9,7 @@ import { useUser } from "@/context/UserContext";
 import { InfoIcon } from "@/icons";
 import { backendFetch } from "@/lib/api";
 import { reais } from "@/lib/dinheiro";
-import type { MinhaConta, TipoDeUso } from "@/lib/types";
+import type { CotaDoCiclo, MinhaConta, TipoDeUso } from "@/lib/types";
 
 const CARD_CLASS =
   "rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6";
@@ -28,6 +28,85 @@ function Cartao({ titulo, children, rodape }: { titulo: string; children: ReactN
       <span className="text-sm text-gray-500 dark:text-gray-400">{titulo}</span>
       <div className="mt-3 flex-1">{children}</div>
       {rodape && <div className="mt-4 text-theme-xs text-gray-500 dark:text-gray-400">{rodape}</div>}
+    </div>
+  );
+}
+
+// A cota do ciclo mensal. O aviso sobe antes de acabar: quando acaba, a API e o
+// MCP param, e o cliente precisa ter tido a chance de subir de plano antes.
+function CotaDoMes({ cota, plano }: { cota: CotaDoCiclo; plano: string }) {
+  const percentual =
+    cota.usadas === null ? 0 : Math.min(100, Math.round((cota.usadas / cota.limite) * 100));
+  const renova = new Date(cota.renovaEm).toLocaleDateString("pt-BR");
+  const acabou = cota.usadas !== null && cota.usadas >= cota.limite;
+
+  return (
+    <div className={CARD_CLASS}>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+        <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Requisições do mês</h3>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Ciclo desde {new Date(cota.cicloInicio).toLocaleDateString("pt-BR")} · renova em {renova}
+        </p>
+      </div>
+
+      {cota.usadas === null ? (
+        <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">Indisponível no momento.</p>
+      ) : (
+        <>
+          <div className="mt-4">
+            <Numero unidade={`de ${cota.limite.toLocaleString("pt-BR")} (${percentual}%)`}>
+              {cota.usadas.toLocaleString("pt-BR")}
+            </Numero>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+            <div
+              className={`h-full rounded-full transition-[width] duration-500 ${
+                acabou ? "bg-error-500" : percentual >= 80 ? "bg-warning-500" : "bg-brand-500"
+              }`}
+              style={{ width: `${percentual}%` }}
+            />
+          </div>
+        </>
+      )}
+
+      {acabou ? (
+        <div className="mt-4">
+          <Alert
+            variant="error"
+            title="A cota do mês acabou"
+            message={
+              <>
+                A API e o MCP estão parados até {renova}. Para voltar a consultar agora,{" "}
+                <Link href="/pagamento" className="font-medium underline">
+                  suba de plano
+                </Link>
+                : o plano novo começa na hora, com a cota cheia.
+              </>
+            }
+          />
+        </div>
+      ) : percentual >= 80 ? (
+        <div className="mt-4">
+          <Alert
+            variant="warning"
+            title={`Você já usou ${percentual}% da cota do mês`}
+            message={
+              <>
+                Quando ela acabar, a API e o MCP param até {renova}. Se o plano {plano} está pequeno para o
+                seu uso,{" "}
+                <Link href="/pagamento" className="font-medium underline">
+                  veja os planos maiores
+                </Link>
+                .
+              </>
+            }
+          />
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+          Da conta inteira, API e MCP somados. O mês conta do dia em que o plano começou.
+        </p>
+      )}
     </div>
   );
 }
@@ -136,6 +215,8 @@ export default function DashboardView() {
           )}
         </Cartao>
       </div>
+
+      {conta.cota && <CotaDoMes cota={conta.cota} plano={conta.plano.nome} />}
 
       <div className={CARD_CLASS}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

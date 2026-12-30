@@ -102,9 +102,23 @@ export const ERROS_COMUNS: Resposta[] = [
     corpo: `{
   "status": 429,
   "error": "too_many_concurrent_requests",
-  "message": "This account allows 2 simultaneous request(s). Wait for a response before sending another.",
-  "limit": 2,
+  "message": "This account allows 3 simultaneous request(s). Wait for a response before sending another.",
+  "limit": 3,
   "retryAfter": 1
+}`,
+  },
+  // Cota mensal do plano (backend: auth/cotaMensal.ts).
+  {
+    status: 429,
+    quando:
+      "Cota mensal de requisições do plano esgotada. Vale para a conta inteira, somando todos os tokens dela. O ciclo conta do dia em que o plano começou, não do mês do calendário. A conta volta a consultar ao subir de plano no painel, na hora, ou quando o ciclo virar (campo resetsAt). Os cabeçalhos X-Quota-Limit, X-Quota-Remaining e X-Quota-Reset, presentes em toda resposta, mostram a cota.",
+    corpo: `{
+  "status": 429,
+  "error": "monthly_quota_exceeded",
+  "message": "This account used all 3000 requests of its plan for the current monthly cycle. Upgrade the plan in the panel to resume now, or wait until 2027-01-17T15:00:00.000Z.",
+  "limit": 3000,
+  "resetsAt": "2027-01-17T15:00:00.000Z",
+  "retryAfter": 1551600
 }`,
   },
   {
