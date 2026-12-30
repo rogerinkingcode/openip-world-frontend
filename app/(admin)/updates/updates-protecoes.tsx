@@ -103,9 +103,11 @@ function FreioBlock({ data, failed }: Loaded<CargaRetida[]>) {
       description={
         <p className={BLOCK_TEXT}>
           Quando o arquivo novo do INPI mudaria coisa demais de uma vez (muitos
-          processos sumindo, ou muitos números repetidos), a carga para e não
-          grava nada, porque isso costuma ser erro no arquivo. A tabela fica
-          como estava até um administrador conferir e liberar.
+          processos ou linhas sumindo, arquivo vazio ou bem menor que o
+          anterior, muitos números repetidos), a carga para e não grava nada,
+          porque isso costuma ser erro no arquivo. Vale para todas as tabelas,
+          e cada uma é liberada pelo próprio nome. A tabela fica como estava
+          até um administrador conferir e liberar.
         </p>
       }
     >
