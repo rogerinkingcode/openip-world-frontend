@@ -389,3 +389,30 @@ export function ChartIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function LockIcon(props: IconProps) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <rect x="4.75" y="10.25" width="14.5" height="10" rx="2.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M8 10.25V7.5C8 5.29086 9.79086 3.5 12 3.5C14.2091 3.5 16 5.29086 16 7.5V10.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M12 14V16.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function TerminalIcon(props: IconProps) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d="M5 7L10 12L5 17" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12.5 17H19" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function WindowsIcon(props: IconProps) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path d="M2.5 2.5H11.4V11.4H2.5V2.5ZM12.6 2.5H21.5V11.4H12.6V2.5ZM2.5 12.6H11.4V21.5H2.5V12.6ZM12.6 12.6H21.5V21.5H12.6V12.6Z" />
+    </svg>
+  );
+}
