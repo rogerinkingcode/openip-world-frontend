@@ -1,21 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Logo from "@/components/common/Logo";
 import Label from "@/components/form/Label";
+import Checkbox from "@/components/form/input/Checkbox";
 import Input from "@/components/form/input/InputField";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import { useToast } from "@/context/ToastContext";
 import { EyeCloseIcon, EyeIcon } from "@/icons";
 import { backendFetch } from "@/lib/api";
+import { caminhoDoDestino, comDestino } from "@/lib/destino";
 
 // Último login bem-sucedido, para preencher o formulário na próxima visita.
-// Atenção: a senha fica em texto puro no localStorage do navegador.
+// Atenção: a senha fica em texto puro no localStorage do navegador, por isso só é
+// guardada quando a pessoa marca "Salvar senha". O e-mail é sempre lembrado.
 const SAVED_LOGIN_KEY = "openip:saved-login";
 
-type SavedLogin = { email: string; password: string };
+type SavedLogin = { email: string; password?: string };
 
 // Lido via useSyncExternalStore: o servidor renderiza os campos vazios e o
 // cliente preenche logo após hidratar, sem erro de hidratação e sem setState em
@@ -40,8 +44,8 @@ function parseSavedLogin(raw: string | null): SavedLogin | null {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
-    if (typeof data?.email === "string" && typeof data?.password === "string") {
-      return data;
+    if (typeof data?.email === "string") {
+      return { email: data.email, password: typeof data.password === "string" ? data.password : undefined };
     }
   } catch {
     // Valor corrompido: ignora e o formulário começa vazio.
@@ -57,7 +61,7 @@ function saveLogin(login: SavedLogin) {
   }
 }
 
-export default function LoginForm() {
+export default function LoginForm({ destino }: { destino?: string | string[] }) {
   const router = useRouter();
   const toast = useToast();
   const savedRaw = useSyncExternalStore(
@@ -72,6 +76,10 @@ export default function LoginForm() {
   const [passwordDraft, setPassword] = useState<string | null>(null);
   const email = emailDraft ?? saved?.email ?? "";
   const password = passwordDraft ?? saved?.password ?? "";
+
+  // Começa marcado só para quem já tem a senha salva neste navegador.
+  const [salvarSenhaDraft, setSalvarSenha] = useState<boolean | null>(null);
+  const salvarSenha = salvarSenhaDraft ?? saved?.password !== undefined;
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,9 +101,9 @@ export default function LoginForm() {
       // campo "status" do corpo. Sucesso = 200 (e o cookie já foi setado).
       if (data.status === 200) {
         // Só guarda credenciais que o backend aceitou.
-        saveLogin({ email, password });
+        saveLogin(salvarSenha ? { email, password } : { email });
         toast.success("Login realizado com sucesso.");
-        router.push("/dashboard");
+        router.push(caminhoDoDestino(destino));
         router.refresh();
       } else if (data.status === 403) {
         // O backend só responde 403 com a senha correta: é conta bloqueada.
@@ -178,6 +186,10 @@ export default function LoginForm() {
               </div>
             </div>
 
+            <Checkbox id="salvar-senha" checked={salvarSenha} onChange={setSalvarSenha}>
+              Salvar senha neste computador
+            </Checkbox>
+
             {error && (
               <Alert
                 variant="error"
@@ -191,6 +203,13 @@ export default function LoginForm() {
             </Button>
           </div>
         </form>
+
+        <p className="mt-5 text-sm text-gray-700 dark:text-gray-400">
+          Ainda não tem conta?{" "}
+          <Link href={comDestino("/cadastro", destino)} className="font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400">
+            Cadastre-se
+          </Link>
+        </p>
       </div>
     </div>
   );

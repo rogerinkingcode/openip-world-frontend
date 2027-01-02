@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
+import MoneyInput from "@/components/form/input/MoneyInput";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import Skeleton from "@/components/ui/skeleton/Skeleton";
@@ -10,7 +11,6 @@ import { useToast } from "@/context/ToastContext";
 import { useUser } from "@/context/UserContext";
 import Switch from "@/components/form/switch/Switch";
 import { backendFetch } from "@/lib/api";
-import { centavosDe, reais, textoDeCentavos } from "@/lib/dinheiro";
 import {
   conexoesDoPlano,
   MAX_REQUISICOES_POR_MES,
@@ -35,6 +35,12 @@ function CardHeader() {
         conta inteira, somando todos os tokens dela, e mudam na hora para todos
         os clientes do plano. O preço vale para as próximas compras.
         Administradores não são limitados nem cobrados.
+      </p>
+      <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        Cada plano tem dois preços: em <strong className="font-semibold">real</strong>, para
+        clientes do Brasil, e em <strong className="font-semibold">dólar</strong>, para clientes
+        de qualquer outro país. O sistema escolhe pelo país do cliente, sem converter um no
+        outro. Os descontos por periodicidade valem para os dois.
       </p>
     </div>
   );
@@ -151,7 +157,8 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
   const [nome, setNome] = useState(plano.nome);
   const [requisicoes, setRequisicoes] = useState(String(plano.requisicoesPorMinuto));
   const [porMes, setPorMes] = useState(String(plano.requisicoesPorMes));
-  const [preco, setPreco] = useState(textoDeCentavos(plano.precoCentavos));
+  const [precoCentavos, setPrecoCentavos] = useState(plano.precoCentavos);
+  const [precoDolarCentavos, setPrecoDolarCentavos] = useState(plano.precoDolarCentavos);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -162,13 +169,13 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
     valor <= MAX_REQUISICOES_POR_MINUTO;
   const valorPorMes = Number(porMes);
   const porMesValido = Number.isInteger(valorPorMes) && valorPorMes >= 1 && valorPorMes <= MAX_REQUISICOES_POR_MES;
-  const precoCentavos = centavosDe(preco);
-  const precoValido = precoCentavos !== null && precoCentavos >= 1;
+  const precoValido = precoCentavos >= 1;
   const alterado =
     nome.trim() !== plano.nome ||
     valor !== plano.requisicoesPorMinuto ||
     valorPorMes !== plano.requisicoesPorMes ||
-    precoCentavos !== plano.precoCentavos;
+    precoCentavos !== plano.precoCentavos ||
+    precoDolarCentavos !== plano.precoDolarCentavos;
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -187,7 +194,7 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
       return;
     }
     if (!precoValido) {
-      setError("Informe o preço mensal em reais, por exemplo 99,90.");
+      setError("Informe o preço mensal no Brasil.");
       return;
     }
 
@@ -201,6 +208,7 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
           requisicoesPorMinuto: valor,
           requisicoesPorMes: valorPorMes,
           precoCentavos,
+          precoDolarCentavos,
         }),
       });
       const body = await res.json();
@@ -240,15 +248,28 @@ function PlanoCard({ plano, onSaved }: { plano: Plano; onSaved: () => Promise<vo
           />
         </div>
         <div>
-          <Label htmlFor={`plano-preco-${plano.id}`}>Preço mensal (R$)</Label>
-          <Input
+          <Label htmlFor={`plano-preco-${plano.id}`}>Preço mensal no Brasil (R$)</Label>
+          <MoneyInput
             id={`plano-preco-${plano.id}`}
-            inputMode="decimal"
-            value={preco}
-            onChange={(e) => setPreco(e.target.value.replace(/[^\d.,]/g, ""))}
-            placeholder="99,90"
+            moeda="BRL"
+            centavos={precoCentavos}
+            onCentavos={setPrecoCentavos}
             error={!precoValido}
-            hint={precoValido ? reais(precoCentavos) + " por mês" : undefined}
+            hint="Para clientes brasileiros."
+          />
+        </div>
+        <div>
+          <Label htmlFor={`plano-preco-dolar-${plano.id}`}>Preço mensal no exterior (US$)</Label>
+          <MoneyInput
+            id={`plano-preco-dolar-${plano.id}`}
+            moeda="USD"
+            centavos={precoDolarCentavos}
+            onCentavos={setPrecoDolarCentavos}
+            hint={
+              precoDolarCentavos > 0
+                ? "Para clientes de outros países."
+                : "Sem preço: este plano não é vendido fora do Brasil."
+            }
           />
         </div>
         <div>

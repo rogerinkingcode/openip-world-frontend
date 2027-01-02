@@ -1,3 +1,5 @@
+import { loginPara } from "@/lib/destino";
+
 // Helper de chamadas ao backend (lado do cliente).
 //
 // Todas as chamadas passam por /api/backend/*, que o next.config.ts reescreve
@@ -20,7 +22,7 @@ function endSession() {
     } catch {
       // Sem conexão não há como limpar o cookie; o redirect abaixo segue igual.
     }
-    window.location.replace("/login");
+    window.location.replace(loginPara(window.location.pathname + window.location.search));
   })();
   return endingSession;
 }

@@ -22,8 +22,8 @@ function Pagamento({ user }: { user: ManagedUser }) {
   }
   if (user.acessoAte && new Date(user.acessoAte) > new Date()) {
     return (
-      <Badge size="sm" color="success">
-        Até {new Date(user.acessoAte).toLocaleDateString("pt-BR")}
+      <Badge size="sm" color={user.emTeste ? "info" : "success"}>
+        {user.emTeste ? "Teste até" : "Até"} {new Date(user.acessoAte).toLocaleDateString("pt-BR")}
       </Badge>
     );
   }

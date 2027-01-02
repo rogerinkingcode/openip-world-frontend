@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Entrar",
 };
 
-export default function LoginPage() {
-  return <LoginForm />;
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { destino } = await searchParams;
+  return <LoginForm destino={destino} />;
 }

@@ -14,6 +14,8 @@ interface ModalProps {
   showCloseButton?: boolean;
   // Desligue quando fechar sem querer custa caro (ex.: segredo exibido uma vez).
   closeOnBackdrop?: boolean;
+  /** Ocupa a largura toda da tela e sobe de baixo, em vez de abrir no centro. */
+  folha?: boolean;
 }
 
 // Deve acompanhar a duração das transições de .modal no globals.css.
@@ -30,6 +32,7 @@ export function Modal({
   contentClassName = "",
   showCloseButton = true,
   closeOnBackdrop = true,
+  folha = false,
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -59,9 +62,11 @@ export function Modal({
           e.currentTarget.close();
         }
       }}
-      className={`modal w-modal max-h-modal overflow-hidden rounded-3xl bg-white p-0 text-left text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${className}`}
+      className={`modal ${folha ? "modal-folha" : "w-modal max-h-modal rounded-3xl"} overflow-hidden bg-white p-0 text-left text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${className}`}
     >
-      <div className={`no-scrollbar relative max-h-modal overflow-y-auto p-6 lg:p-10 ${contentClassName}`}>
+      <div
+        className={`no-scrollbar relative overflow-y-auto p-6 lg:p-10 ${folha ? "modal-folha-miolo" : "max-h-modal"} ${contentClassName}`}
+      >
         {children}
 
         {/* Depois do conteúdo no DOM: o foco inicial do showModal() cai no primeiro

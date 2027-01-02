@@ -78,7 +78,7 @@ export default function CartaoAnimado({
   const virado = foco === "cvv";
 
   return (
-    <div aria-hidden="true" className="mx-auto w-full max-w-[340px] select-none perspective-[1200px]">
+    <div aria-hidden="true" className="mx-auto w-full max-w-[340px] select-none lg:max-w-[420px] perspective-[1200px]">
       <div className="motion-safe:animate-cartao-flutua">
         <div
           className={`relative aspect-[1.586] w-full transition-transform duration-700 ease-[cubic-bezier(.4,.2,.2,1)] transform-3d ${

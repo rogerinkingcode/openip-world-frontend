@@ -29,6 +29,10 @@ export interface ManagedUser {
   plano: { id: string; nome: string };
   // Até quando a conta pode usar a API e o MCP (null: nunca contratou).
   acessoAte: string | null;
+  // O acesso atual é o período de teste.
+  emTeste: boolean;
+  // ISO 3166-1, duas letras. Define a moeda da conta.
+  pais: string;
 }
 
 // Cota de requisições do ciclo mensal em andamento. O ciclo conta do dia em que
@@ -80,14 +84,19 @@ export interface UsoDaApi {
 
 // Plano de uso da API (GET /planos), só para admin. As conexões simultâneas vêm
 // calculadas pelo backend a partir das requisições por minuto.
+// Real para contas do Brasil, dólar para as demais (pelo país da conta).
+export type Moeda = "BRL" | "USD";
+
 export interface Plano {
   id: string;
   nome: string;
   requisicoesPorMinuto: number;
   // Cota de requisições por ciclo mensal da conta.
   requisicoesPorMes: number;
-  // Preço de um mês, em centavos.
+  // Preço de um mês no Brasil, em centavos de real.
   precoCentavos: number;
+  // O mesmo fora do Brasil, em centavos de dólar. 0: não é vendido lá.
+  precoDolarCentavos: number;
   conexoesSimultaneas: number;
   ordem: number;
   updatedAt: string;
@@ -553,6 +562,7 @@ export interface UsoDoTipo {
 export interface MinhaConta {
   // Admin não é cobrado nem limitado.
   isento: boolean;
+  moeda: Moeda;
   plano: {
     id: string;
     nome: string;
@@ -564,8 +574,10 @@ export interface MinhaConta {
   acesso: {
     ativo: boolean;
     validaAte: string | null;
-    origem: "pagamento" | "cortesia" | null;
+    origem: "pagamento" | "cortesia" | "teste" | null;
     periodicidade: string | null;
+    // O período de teste acabou e nada foi contratado depois dele.
+    testeEncerrado: boolean;
   };
   // null: contador indisponível no momento.
   uso: Record<TipoDeUso, UsoDoTipo> | null;
@@ -592,6 +604,8 @@ export interface CatalogoPlano {
 }
 
 export interface Catalogo {
+  // Moeda de todos os preços do catálogo.
+  moeda: Moeda;
   periodicidades: { id: string; nome: string; meses: number; descontoPercentual: number }[];
   servicos: { id: string; nome: string; planos: CatalogoPlano[] }[];
 }
@@ -610,6 +624,7 @@ export interface CartaoSalvo {
 export interface PagamentoFeito {
   id: string;
   valorCentavos: number;
+  moeda: Moeda;
   // Abatido pelo tempo não usado do plano anterior, na troca para um plano maior.
   creditoCentavos: number;
   descontoPercentual: number;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Label from "@/components/form/Label";
+import PaisSelect from "@/components/form/PaisSelect";
 import Select from "@/components/form/Select";
 import Input from "@/components/form/input/InputField";
 import Switch from "@/components/form/switch/Switch";
@@ -11,6 +12,8 @@ import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/context/ToastContext";
 import { CopyIcon, EyeCloseIcon, EyeIcon } from "@/icons";
 import { backendFetch } from "@/lib/api";
+import { PAIS_PADRAO } from "@/lib/paises";
+import { DIAS_DE_TESTE } from "@/lib/teste";
 import type { ManagedUser, Plano } from "@/lib/types";
 
 // Plano de toda conta nova, igual ao padrão do schema no backend.
@@ -80,6 +83,7 @@ export default function UserFormDialog({
   const [role, setRole] = useState<Role>(initial?.role === "admin" ? "admin" : "user");
   const [active, setActive] = useState(initial ? !initial.isBlocked : true);
   const [planoId, setPlanoId] = useState(initial?.plano.id ?? PLANO_PADRAO);
+  const [pais, setPais] = useState(initial?.pais ?? PAIS_PADRAO);
   const [planos, setPlanos] = useState<Plano[] | null>(null);
   const [planosError, setPlanosError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -147,6 +151,7 @@ export default function UserFormDialog({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: email.trim(),
+      pais,
     };
     // Sem a lista carregada o campo não aparece, e o plano atual fica como está.
     if (planos) body.planoId = planoId;
@@ -188,7 +193,7 @@ export default function UserFormDialog({
         <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
           {isEdit
             ? "Atualize os dados de acesso deste login."
-            : "Crie o login e envie o e-mail e a senha para o cliente."}
+            : `Crie o login e envie o e-mail e a senha para o cliente. Ele ganha ${DIAS_DE_TESTE} dias de teste a partir de agora.`}
         </p>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -230,6 +235,14 @@ export default function UserFormDialog({
               autoComplete="off"
               placeholder="cliente@empresa.com"
             />
+          </div>
+
+          <div className="sm:col-span-2">
+            <Label htmlFor="user-pais">País</Label>
+            <PaisSelect id="user-pais" value={pais} onChange={setPais} />
+            <p className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400">
+              Contas do Brasil compram em real; as de outros países, em dólar.
+            </p>
           </div>
 
           <div className="sm:col-span-2">

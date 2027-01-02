@@ -123,7 +123,16 @@ export function TokensSectionSkeleton({ tipo = "api" }: { tipo?: TokenTipo }) {
   );
 }
 
-export default function TokensSection({ tipo = "api" }: { tipo?: TokenTipo }) {
+// Tempo para a pessoa ver em que página chegou antes de o pop-up cobrir a tela.
+const ESPERA_DO_POPUP_MS = 1000;
+
+export default function TokensSection({
+  tipo = "api",
+  criarAoEntrar = false,
+}: {
+  tipo?: TokenTipo;
+  criarAoEntrar?: boolean;
+}) {
   const textos = TEXTOS[tipo];
   const [tokens, setTokens] = useState<AuthorizationToken[]>([]);
   const [loading, setLoading] = useState(true);
@@ -160,6 +169,20 @@ export default function TokensSection({ tipo = "api" }: { tipo?: TokenTipo }) {
       await loadTokens();
     })();
   }, [loadTokens]);
+
+  // Só depois da lista: se a sessão venceu, é ela que descobre e leva ao login.
+  const abriuSozinho = useRef(false);
+  const podeAbrir = criarAoEntrar && !loading && !listError;
+  useEffect(() => {
+    if (!podeAbrir || abriuSozinho.current) return;
+    const timer = window.setTimeout(() => {
+      abriuSozinho.current = true;
+      setOpen(true);
+      // Recarregar a página não deve abrir de novo.
+      window.history.replaceState(null, "", window.location.pathname);
+    }, ESPERA_DO_POPUP_MS);
+    return () => window.clearTimeout(timer);
+  }, [podeAbrir]);
 
   return (
     <TokensSectionFrame
@@ -318,35 +341,41 @@ function CreateTokenDialog({
           </div>
           <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">
             {isMcp
-              ? "Cole os valores abaixo no app do MCP, no computador deste funcionário."
+              ? "Cole o valor abaixo no app do MCP, no computador deste funcionário."
               : "Guarde os valores abaixo em um lugar seguro."}
           </p>
 
           <Alert
             variant="warning"
             title="Copie agora"
-            message="Ao fechar esta janela os valores não serão exibidos de novo."
+            message={`Ao fechar esta janela ${isMcp ? "o valor não será exibido" : "os valores não serão exibidos"} de novo.`}
           />
 
           <div className="mt-6 space-y-5">
-            <SecretRow
-              label="Access token"
-              value={created.access_token}
-              hint={
-                isMcp
-                  ? `Vale até ${formatDateTime(created.expires_at)}; depois o app renova sozinho.`
-                  : `Envie no header Authorization: Bearer. Vale até ${formatDateTime(created.expires_at)}.`
-              }
-            />
-            <SecretRow
-              label="Refresh token"
-              value={created.refresh_token}
-              hint={
-                isMcp
-                  ? `O app usa este valor para renovar o acesso e guarda o novo a cada renovação. Sem uso até ${formatDateTime(created.refresh_expires_at)}, a credencial expira.`
-                  : `Gera um novo par em POST /refresh-token. Renove antes de ${formatDateTime(created.refresh_expires_at)}; cada renovação estende o prazo.`
-              }
-            />
+            {isMcp ? (
+              // Só o refresh token: com ele o app pede o resto, e mostrar os dois
+              // fazia o cliente copiar o errado.
+              <SecretRow
+                label="Credencial"
+                value={created.refresh_token}
+                copyLabel="Copiar credencial"
+                copiedMessage="Credencial copiada. Agora volte ao app e cole."
+                hint={`O app cuida da renovação sozinho. Sem uso até ${formatDateTime(created.refresh_expires_at)}, a credencial expira.`}
+              />
+            ) : (
+              <>
+                <SecretRow
+                  label="Access token"
+                  value={created.access_token}
+                  hint={`Envie no header Authorization: Bearer. Vale até ${formatDateTime(created.expires_at)}.`}
+                />
+                <SecretRow
+                  label="Refresh token"
+                  value={created.refresh_token}
+                  hint={`Gera um novo par em POST /refresh-token. Renove antes de ${formatDateTime(created.refresh_expires_at)}; cada renovação estende o prazo.`}
+                />
+              </>
+            )}
           </div>
 
           {isMcp && (
@@ -607,10 +636,14 @@ function SecretRow({
   label,
   value,
   hint,
+  copyLabel = "Copiar",
+  copiedMessage = `${label} copiado.`,
 }: {
   label: string;
   value: string;
   hint: string;
+  copyLabel?: string;
+  copiedMessage?: string;
 }) {
   const toast = useToast();
   const [copied, setCopied] = useState(false);
@@ -619,7 +652,7 @@ function SecretRow({
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      toast.success(`${label} copiado.`);
+      toast.success(copiedMessage);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard negado (permissão, contexto sem HTTPS): o valor segue visível.
@@ -645,7 +678,7 @@ function SecretRow({
             copied ? <CheckLineIcon /> : <CopyIcon className="size-4" />
           }
         >
-          {copied ? "Copiado" : "Copiar"}
+          {copied ? "Copiado" : copyLabel}
         </Button>
       </div>
       <p className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400">

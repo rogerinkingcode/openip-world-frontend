@@ -1,5 +1,5 @@
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { PagamentoSkeleton } from "./pagamento-view";
+import { PagamentoSkeleton } from "./comum";
 
 export default function Loading() {
   return (

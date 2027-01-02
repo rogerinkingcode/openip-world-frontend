@@ -408,6 +408,38 @@
   }
 }
 
+/* Variante "folha": de ponta a ponta, sobe de baixo e para antes do topo. O mesmo
+   movimento da .folha do app do MCP (mcp-desktop/tema/entrada.css). O backdrop
+   acompanha o tempo dela: se acabasse antes, sumiria com a folha ainda descendo. */
+.modal-folha {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  opacity: 1;
+  transform: translateY(100%);
+}
+
+.modal-folha,
+.modal-folha::backdrop {
+  transition-duration: 350ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.modal-folha-miolo {
+  max-height: calc(90dvh / var(--app-zoom));
+}
+
+@starting-style {
+  .modal-folha[open] {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .modal,
   .modal::backdrop {

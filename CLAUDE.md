@@ -27,14 +27,22 @@ out=$(npx tsc --noEmit 2>&1); echo "exit=$?"; echo "$out" | head
 
 ```
 app/(admin)/api-docs/     documentação da API, aberta a todo login
+app/(auth)/                login e cadastro público (7 dias de teste)
 app/(admin)/dashboard/    página inicial: plano, situação do pagamento e uso
 app/(admin)/pagamento/    compra pré-paga, cartões (cartao-animado.tsx) e histórico
+app/(publico)/checkout/   o mesmo /pagamento para quem não tem sessão (o proxy.ts
+                          reescreve): escolhe o país, e a conta é criada ao finalizar
+lib/dinheiro.ts           real e dólar; a moeda vem da API, pelo país da conta
+lib/paises.ts             países do seletor; bandeiras em public/bandeiras
 lib/cartao.ts             bandeira, máscara, validação e tokenização do cartão
 lib/api-docs.ts           conteúdo da página de documentação
 layout/navigation.tsx     itens do menu (adminItems, searchItems)
 context/UserContext       useUser(), de onde vem o papel do usuário
 next.config.ts            rewrites /api/backend/* -> backend
 proxy.ts                  guarda de rotas (era middleware.ts no Next <16)
+lib/destino.ts            para onde ir depois do login/cadastro (lista fixa, nunca
+                          um endereço vindo do link). O app do MCP abre
+                          /mcp?nova=credencial, que já abre o pop-up de criar
 ```
 
 ## Convenções

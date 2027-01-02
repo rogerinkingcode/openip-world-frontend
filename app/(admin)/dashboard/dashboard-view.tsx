@@ -8,7 +8,7 @@ import Skeleton from "@/components/ui/skeleton/Skeleton";
 import { useUser } from "@/context/UserContext";
 import { InfoIcon } from "@/icons";
 import { backendFetch } from "@/lib/api";
-import { reais } from "@/lib/dinheiro";
+import { dinheiro } from "@/lib/dinheiro";
 import type { CotaDoCiclo, MinhaConta, TipoDeUso } from "@/lib/types";
 
 const CARD_CLASS =
@@ -180,7 +180,7 @@ export default function DashboardView() {
       <div className="grid gap-4 md:grid-cols-2">
         <Cartao
           titulo="Plano atual"
-          rodape={conta.plano.precoCentavos > 0 ? `${reais(conta.plano.precoCentavos)} por mês` : undefined}
+          rodape={conta.plano.precoCentavos > 0 ? `${dinheiro(conta.plano.precoCentavos, conta.moeda)} por mês` : undefined}
         >
           <Numero>{conta.plano.nome}</Numero>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{conta.plano.servico}</p>
@@ -190,7 +190,7 @@ export default function DashboardView() {
           titulo="Situação do pagamento"
           rodape={
             <Link href="/pagamento" className="font-medium text-brand-500 hover:text-brand-600">
-              {conta.acesso.ativo ? "Renovar ou trocar de plano" : "Contratar plano"} →
+              {conta.acesso.ativo && conta.acesso.origem !== "teste" ? "Renovar ou trocar de plano" : "Contratar plano"} →
             </Link>
           }
         >
@@ -198,7 +198,7 @@ export default function DashboardView() {
             <Badge color="info">Isento</Badge>
           ) : conta.acesso.ativo && conta.acesso.validaAte ? (
             <>
-              <Badge color="success">Ativo</Badge>
+              {conta.acesso.origem === "teste" ? <Badge color="info">Período de teste</Badge> : <Badge color="success">Ativo</Badge>}
               <p className="mt-2 text-sm text-gray-800 dark:text-white/90">
                 Válido até{" "}
                 <span className="font-semibold">{new Date(conta.acesso.validaAte).toLocaleDateString("pt-BR")}</span>
@@ -207,9 +207,11 @@ export default function DashboardView() {
             </>
           ) : (
             <>
-              <Badge color="warning">Pagamento pendente</Badge>
+              <Badge color="warning">{conta.acesso.testeEncerrado ? "Teste encerrado" : "Pagamento pendente"}</Badge>
               <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                A API e o MCP estão bloqueados até a contratação de um plano.
+                {conta.acesso.testeEncerrado
+                  ? "Seu teste terminou. Contrate um plano e tudo volta a funcionar com os mesmos tokens e credenciais."
+                  : "A API e o MCP estão bloqueados até a contratação de um plano."}
               </p>
             </>
           )}
